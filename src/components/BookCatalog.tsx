@@ -18,9 +18,8 @@ import {
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
-import { unlockAudio } from '@/lib/page-sound';
+import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
 import LibraryScene from '@/components/three/LibraryScene';
-import BookOpenAnimation from '@/components/three/BookOpenAnimation';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
 
@@ -147,7 +146,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [readMode, setReadMode] = useState(false);
   const [dayMode, setDayMode] = useState(false);
-  const [openingBook, setOpeningBook] = useState<Book | null>(null);
   const [aboutBook, setAboutBook] = useState<Book | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -234,14 +232,11 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       }
       e.preventDefault();
       unlockAudio();
+      playBookOpenSound();
       setShowSuggestions(false);
       setAboutBook(null);
-      router.prefetch(`/books/${book.slug}`);
-      fetch(`/api/read/${encodeURIComponent(book.id)}`, {
-        method: 'POST',
-        cache: 'no-store',
-      }).catch(() => {});
-      setOpeningBook(book);
+      // Navigate immediately so PDF loading starts at t=0 without waiting!
+      router.push(`/books/${book.slug}`);
     },
     [router]
   );
@@ -255,11 +250,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     []
   );
 
-  const handleAnimationComplete = useCallback(() => {
-    if (!openingBook) return;
-    router.push(`/books/${openingBook.slug}?opened=1`);
-  }, [openingBook, router]);
-
   const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
 
   return (
@@ -269,15 +259,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       }`}
     >
       <LibraryScene dimmed={readMode} dayMode={dayMode} />
-
-      {openingBook && (
-        <BookOpenAnimation
-          bookId={openingBook.id}
-          title={openingBook.title}
-          spineColor={openingBook.spineColor}
-          onComplete={handleAnimationComplete}
-        />
-      )}
 
       {/* Per-Book Theme About Modal */}
       {aboutBook && aboutTheme && (

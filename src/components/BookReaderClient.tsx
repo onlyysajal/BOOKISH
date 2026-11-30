@@ -18,6 +18,7 @@ export default function BookReaderClient({
 
   return (
     <ScrollBookReader
+      key={book.id}
       book={book}
       relatedBooks={relatedBooks}
       skipInitialAnimation={skipInitialAnimation}

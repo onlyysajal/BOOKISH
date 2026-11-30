@@ -35,6 +35,11 @@ import {
   stopAmbientMusic,
   unlockAudio,
 } from '@/lib/page-sound';
+import {
+  cleanPdfTextForSpeech,
+  pickClearVoice,
+  splitIntoClearSentences,
+} from '@/lib/tts-helper';
 
 type ReadTheme = 'ivory' | 'sepia' | 'midnight';
 
@@ -50,32 +55,6 @@ const THEME_FILTER: Record<ReadTheme, string> = {
   midnight: 'invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(1.04)',
 };
 
-function splitIntoShortSentences(text: string): string[] {
-  const cleaned = text.replace(/\s+/g, ' ').trim();
-  if (!cleaned) return [];
-  const rawParts = cleaned.split(/(?<=[.!?।])\s+/);
-  const chunks: string[] = [];
-  for (const part of rawParts) {
-    if (part.length <= 160) {
-      if (part.trim()) chunks.push(part.trim());
-    } else {
-      // Break long sentences cleanly on commas or word boundaries
-      const words = part.split(' ');
-      let buf = '';
-      for (const w of words) {
-        if ((buf + ' ' + w).length > 150 && buf) {
-          chunks.push(buf.trim());
-          buf = w;
-        } else {
-          buf = (buf + ' ' + w).trim();
-        }
-      }
-      if (buf) chunks.push(buf.trim());
-    }
-  }
-  return chunks;
-}
-
 export default function ScrollBookReader({
   book,
   relatedBooks,
@@ -90,14 +69,18 @@ export default function ScrollBookReader({
   const [zoom, setZoom] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false);
+
+  // Talk-to-Speech state
   const [speaking, setSpeaking] = useState(false);
+  const [speechRate, setSpeechRate] = useState(0.92);
+  const [currentSpokenLine, setCurrentSpokenLine] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageRendered, setPageRendered] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState(15);
+  const [hasFirstPaint, setHasFirstPaint] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState(20);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [viewportEpoch, setViewportEpoch] = useState(0);
 
@@ -114,9 +97,13 @@ export default function ScrollBookReader({
   const shieldTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pageTextCacheRef = useRef<Map<number, string>>(new Map());
+  const pageTextCacheRef = useRef<Map<number, ReturnType<typeof cleanPdfTextForSpeech>>>(
+    new Map()
+  );
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const ttsActiveRef = useRef(false);
   const wheelLockRef = useRef(0);
+  const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const triggerTemporaryShield = useCallback((reason: string) => {
     setShieldNotice(reason);
@@ -130,11 +117,25 @@ export default function ScrollBookReader({
     }, 2800);
   }, []);
 
-  // Stop ambient music & TTS cleanly on unmount
+  // Load browser speech voices cleanly
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+    };
+  }, []);
+
+  // Stop ambient music & TTS cleanly on unmount (no exit animation!)
   useEffect(() => {
     return () => {
       ttsActiveRef.current = false;
       stopAmbientMusic();
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -219,7 +220,7 @@ export default function ScrollBookReader({
     };
   }, [triggerTemporaryShield]);
 
-  // Resize listener for responsive phone/tablet rotation
+  // Resize listener for phone/tablet rotation
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onResize = () => {
@@ -233,7 +234,7 @@ export default function ScrollBookReader({
     };
   }, []);
 
-  // Fast parallelized PDF initialization with 2 MB chunks (loads typical 1-2MB books in 1 request!)
+  // Fast parallel PDF loading: receives exact file `size` from POST so PDF.js skips blind GET!
   useEffect(() => {
     let active = true;
     let loadingTask: PDFDocumentLoadingTask | null = null;
@@ -241,7 +242,7 @@ export default function ScrollBookReader({
     const loadBook = async () => {
       try {
         setLoadError(null);
-        setLoadingProgress(18);
+        setLoadingProgress(25);
 
         const [tokenRes, pdfjs] = await Promise.all([
           fetch(`/api/read/${encodeURIComponent(book.id)}`, {
@@ -254,18 +255,39 @@ export default function ScrollBookReader({
         if (!tokenRes.ok) {
           throw new Error('Could not authorize reader session');
         }
-        const { token } = (await tokenRes.json()) as { token: string };
+        const { token, size } = (await tokenRes.json()) as {
+          token: string;
+          size?: number;
+        };
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
-        loadingTask = pdfjs.getDocument({
-          url: `/api/read/${encodeURIComponent(book.id)}`,
-          httpHeaders: {
-            'x-bookish-token': token,
-          },
-          rangeChunkSize: 2097152, // 2 MB chunk minimizes round trips on mobile & desktop
-          disableAutoFetch: true,
-          disableStream: false,
-        });
+        // Single-shot fast load for books <= 3.8 MB (zero Range round-trips!)
+        if (size && size > 0 && size <= 3_800_000) {
+          setLoadingProgress(55);
+          const directRes = await fetch(`/api/read/${encodeURIComponent(book.id)}`, {
+            headers: { 'x-bookish-token': token },
+            cache: 'no-store',
+          });
+          if (!directRes.ok) {
+            throw new Error('Could not load book pages');
+          }
+          const buf = await directRes.arrayBuffer();
+          if (!active) return;
+          setLoadingProgress(90);
+          loadingTask = pdfjs.getDocument({
+            data: new Uint8Array(buf),
+          });
+        } else {
+          loadingTask = pdfjs.getDocument({
+            url: `/api/read/${encodeURIComponent(book.id)}`,
+            httpHeaders: {
+              'x-bookish-token': token,
+            },
+            rangeChunkSize: 1048576, // 1 MB fast serverless Range chunks
+            disableAutoFetch: true,
+            disableStream: false,
+          });
+        }
 
         loadingTask.onProgress = ({
           loaded,
@@ -308,7 +330,7 @@ export default function ScrollBookReader({
     };
   }, [book.id]);
 
-  // Render active page fast, then pre-extract text in background for zero-lag Talk-to-Speech
+  // Double-buffered offscreen canvas rendering -> ZERO flicker/resize glitch on page turns!
   useEffect(() => {
     if (!pdfDoc) return;
     let cancelled = false;
@@ -316,9 +338,9 @@ export default function ScrollBookReader({
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
     const renderActivePage = async () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      setPageRendered(false);
+      const targetCanvas = canvasRef.current;
+      if (!targetCanvas) return;
+
       try {
         const page = await pdfDoc.getPage(currentPage);
         if (cancelled) return;
@@ -339,43 +361,53 @@ export default function ScrollBookReader({
         const scale = Math.max(0.45, baseScale * zoom);
         const viewport = page.getViewport({ scale });
         const dpr = isMobile
-          ? Math.min(window.devicePixelRatio || 1, 1.25)
+          ? Math.min(window.devicePixelRatio || 1, 1.35)
           : Math.min(window.devicePixelRatio || 1, 1.75);
 
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        // Render into offscreen canvas so existing page stays crisp until new page is 100% ready
+        const offscreen = document.createElement('canvas');
+        offscreen.width = Math.floor(viewport.width * dpr);
+        offscreen.height = Math.floor(viewport.height * dpr);
 
         const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
-        renderTask = page.render({ canvas, viewport, transform });
+        renderTask = page.render({ canvas: offscreen, viewport, transform });
         await renderTask.promise;
+        if (cancelled) return;
 
-        if (!cancelled) {
-          setPageRendered(true);
-          // Silently pre-extract text & warm next page metadata during idle time
-          idleTimer = setTimeout(() => {
-            if (cancelled) return;
-            if (!pageTextCacheRef.current.has(currentPage)) {
-              page
-                .getTextContent()
-                .then((tc) => {
-                  const text = tc.items
-                    .map((it) => ('str' in it ? it.str : ''))
-                    .join(' ')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-                  pageTextCacheRef.current.set(currentPage, text);
-                })
-                .catch(() => {});
-            }
-            if (currentPage < pdfDoc.numPages) {
-              pdfDoc.getPage(currentPage + 1).catch(() => {});
-            }
-          }, 220);
+        // Atomic swap onto visible canvas
+        targetCanvas.width = offscreen.width;
+        targetCanvas.height = offscreen.height;
+        targetCanvas.style.width = `${Math.floor(viewport.width)}px`;
+        targetCanvas.style.height = `${Math.floor(viewport.height)}px`;
+        const ctx = targetCanvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(offscreen, 0, 0);
         }
+        setHasFirstPaint(true);
+
+        // Pre-extract clean text for Talk-to-Speech & warm next page metadata
+        idleTimer = setTimeout(() => {
+          if (cancelled) return;
+          if (!pageTextCacheRef.current.has(currentPage)) {
+            page
+              .getTextContent()
+              .then((tc) => {
+                const raw = tc.items
+                  .map((it) => ('str' in it ? it.str : ''))
+                  .join(' ');
+                pageTextCacheRef.current.set(
+                  currentPage,
+                  cleanPdfTextForSpeech(raw)
+                );
+              })
+              .catch(() => {});
+          }
+          if (currentPage < pdfDoc.numPages) {
+            pdfDoc.getPage(currentPage + 1).catch(() => {});
+          }
+        }, 180);
       } catch {
-        // Ignore cancelled renders on rapid page turn
+        // Ignore cancelled renders on fast paging
       }
     };
 
@@ -395,6 +427,7 @@ export default function ScrollBookReader({
   const stopSpeech = useCallback(() => {
     ttsActiveRef.current = false;
     setSpeaking(false);
+    setCurrentSpokenLine(null);
     setAmbientMusicDucked(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -413,6 +446,9 @@ export default function ScrollBookReader({
 
       const dir: 'next' | 'prev' = clamped > currentPage ? 'next' : 'prev';
       setTurnAnim({ key: Date.now(), dir });
+      if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+      turnTimerRef.current = setTimeout(() => setTurnAnim(null), 400);
+
       if (soundEnabled) {
         playPageTurnSound(dir);
       }
@@ -422,7 +458,6 @@ export default function ScrollBookReader({
     [numPages, currentPage, soundEnabled, stopSpeech]
   );
 
-  // Toggle continuous ambient reading music
   const toggleMusic = useCallback(() => {
     unlockAudio();
     if (musicEnabled) {
@@ -434,7 +469,7 @@ export default function ScrollBookReader({
     }
   }, [musicEnabled]);
 
-  // Zero-lag chunked Talk-to-Speech (reads cached text sentence-by-sentence so Android TTS never stalls)
+  // Crystal-clear chunked Talk-to-Speech with smart voice selection + speed control
   const toggleSpeakPage = useCallback(async () => {
     unlockAudio();
     setTtsNotice(null);
@@ -450,63 +485,87 @@ export default function ScrollBookReader({
 
     if (!pdfDoc) return;
 
-    let text = pageTextCacheRef.current.get(currentPage);
-    if (text === undefined) {
+    let parsed = pageTextCacheRef.current.get(currentPage);
+    if (!parsed) {
       try {
         const page = await pdfDoc.getPage(currentPage);
         const tc = await page.getTextContent();
-        text = tc.items
+        const raw = tc.items
           .map((it) => ('str' in it ? it.str : ''))
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        pageTextCacheRef.current.set(currentPage, text);
+          .join(' ');
+        parsed = cleanPdfTextForSpeech(raw);
+        pageTextCacheRef.current.set(currentPage, parsed);
       } catch {
-        text = '';
+        parsed = { text: '', isHindi: false, isLikelyLegacyFont: false };
       }
     }
 
-    if (!text) {
+    if (!parsed.text) {
       setTtsNotice('This scanned page has no text layer for Talk-to-Speech.');
       setTimeout(() => setTtsNotice(null), 3500);
       return;
     }
 
-    const chunks = splitIntoShortSentences(text);
+    if (parsed.isLikelyLegacyFont) {
+      setTtsNotice(
+        'This older PDF uses legacy non-Unicode font encoding, so voice audio cannot read its text accurately.'
+      );
+      setTimeout(() => setTtsNotice(null), 4500);
+      return;
+    }
+
+    const chunks = splitIntoClearSentences(parsed.text);
     if (chunks.length === 0) return;
+
+    const voices =
+      voicesRef.current.length > 0
+        ? voicesRef.current
+        : window.speechSynthesis.getVoices();
+    const chosenVoice = pickClearVoice(voices, parsed.isHindi);
 
     window.speechSynthesis.cancel();
     ttsActiveRef.current = true;
     setSpeaking(true);
     setAmbientMusicDucked(true);
 
-    const hasDevanagari = /[\u0900-\u097F]/.test(text);
-    const lang = hasDevanagari ? 'hi-IN' : 'en-US';
     let idx = 0;
 
     const speakNext = () => {
       if (!ttsActiveRef.current || idx >= chunks.length) {
         ttsActiveRef.current = false;
         setSpeaking(false);
+        setCurrentSpokenLine(null);
         setAmbientMusicDucked(false);
         return;
       }
-      const utter = new SpeechSynthesisUtterance(chunks[idx++]);
-      utter.lang = lang;
-      utter.rate = 0.98;
+
+      const sentence = chunks[idx++];
+      setCurrentSpokenLine(sentence);
+      const utter = new SpeechSynthesisUtterance(sentence);
+      if (chosenVoice) {
+        utter.voice = chosenVoice;
+        utter.lang = chosenVoice.lang;
+      } else {
+        utter.lang = parsed.isHindi ? 'hi-IN' : 'en-IN';
+      }
+      utter.rate = speechRate;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
       utter.onend = () => {
         if (ttsActiveRef.current) speakNext();
       };
       utter.onerror = () => {
         ttsActiveRef.current = false;
         setSpeaking(false);
+        setCurrentSpokenLine(null);
         setAmbientMusicDucked(false);
       };
       window.speechSynthesis.speak(utter);
     };
 
     speakNext();
-  }, [pdfDoc, currentPage, speaking, stopSpeech]);
+  }, [pdfDoc, currentPage, speaking, speechRate, stopSpeech]);
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
@@ -542,7 +601,7 @@ export default function ScrollBookReader({
       const dx = e.touches[0].clientX - touchStartRef.current.x;
       const dy = e.touches[0].clientY - touchStartRef.current.y;
       if (Math.abs(dx) > Math.abs(dy)) {
-        setDragOffsetX(Math.max(-90, Math.min(90, dx * 0.45)));
+        setDragOffsetX(Math.max(-65, Math.min(65, dx * 0.35)));
       }
     },
     [zoom, triggerTemporaryShield]
@@ -632,7 +691,7 @@ export default function ScrollBookReader({
     >
       <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
 
-      {/* Opening-only 3D book animation (never on exiting) */}
+      {/* Opening-only animation while PDF loads cleanly underneath */}
       {showOpeningAnim && (
         <BookOpenAnimation
           bookId={book.id}
@@ -781,7 +840,6 @@ export default function ScrollBookReader({
                 <span className="hidden xs:inline">About</span>
               </button>
 
-              {/* Continuous Ambient Reading Music Toggle */}
               <button
                 type="button"
                 onClick={toggleMusic}
@@ -798,7 +856,6 @@ export default function ScrollBookReader({
                 </span>
               </button>
 
-              {/* Page-Turn Sound Toggle */}
               <button
                 type="button"
                 onClick={() => {
@@ -819,11 +876,10 @@ export default function ScrollBookReader({
                 )}
               </button>
 
-              {/* Fast Talk-to-Speech Button */}
               <button
                 type="button"
                 onClick={toggleSpeakPage}
-                title="Listen to this page (Talk-to-Speech)"
+                title="Listen clearly to this page"
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
                   speaking
                     ? 'border-emerald-400 bg-emerald-400 text-stone-950'
@@ -834,6 +890,17 @@ export default function ScrollBookReader({
                 <span className="hidden sm:inline">
                   {speaking ? 'Stop' : 'Listen'}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setSpeechRate((r) => (r === 0.92 ? 1.05 : r === 1.05 ? 0.82 : 0.92))
+                }
+                title="Adjust voice clarity speed"
+                className="hidden sm:inline-flex items-center rounded-full border border-amber-200/15 bg-black/45 px-2 py-1.5 text-[11px] font-medium text-amber-200 hover:border-amber-300/40"
+              >
+                {speechRate}x
               </button>
 
               <div className="hidden md:flex items-center rounded-full border border-amber-200/15 bg-black/50 p-0.5">
@@ -899,8 +966,18 @@ export default function ScrollBookReader({
       )}
 
       {ttsNotice && (
-        <div className="fixed top-16 left-1/2 z-40 -translate-x-1/2 rounded-full border border-amber-300/35 bg-[#1a110a]/95 px-4 py-2 text-xs text-amber-100 shadow-xl">
+        <div className="fixed top-16 left-1/2 z-40 max-w-md -translate-x-1/2 rounded-2xl border border-amber-300/35 bg-[#1a110a]/95 px-4 py-2 text-center text-xs text-amber-100 shadow-xl">
           {ttsNotice}
+        </div>
+      )}
+
+      {/* Live spoken-sentence caption when Listen is active for clarity */}
+      {speaking && currentSpokenLine && (
+        <div className="mx-auto mt-2 max-w-2xl px-4 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-black/70 px-4 py-1.5 text-xs text-emerald-100 shadow-lg">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="line-clamp-1">{currentSpokenLine}</span>
+          </div>
         </div>
       )}
 
@@ -994,7 +1071,7 @@ export default function ScrollBookReader({
                 style={{
                   transform:
                     dragOffsetX !== 0
-                      ? `translateX(${dragOffsetX}px)`
+                      ? `translate3d(${dragOffsetX}px, 0, 0)`
                       : undefined,
                 }}
                 className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border ${bookTheme.panelBorder} bg-[#16100b]/95 p-1.5 sm:p-3 shadow-2xl shadow-black/80 transition-transform duration-150 ${
@@ -1013,17 +1090,17 @@ export default function ScrollBookReader({
                   />
                 )}
 
-                {!pageRendered && (
+                {!hasFirstPaint && (
                   <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-3 text-xs text-amber-200/70">
                     <div className="bookish-loader-book scale-75" aria-hidden="true">
                       <div className="bookish-loader-page" />
                       <div className="bookish-loader-page" />
                     </div>
-                    <span>Turning to page {currentPage}...</span>
+                    <span>Rendering page 1...</span>
                   </div>
                 )}
 
-                <div className={`relative ${pageRendered ? 'block' : 'hidden'}`}>
+                <div className={`relative ${hasFirstPaint ? 'block' : 'hidden'}`}>
                   <canvas
                     ref={canvasRef}
                     style={{ filter: THEME_FILTER[theme] }}
