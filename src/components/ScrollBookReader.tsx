@@ -1,30 +1,38 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Info,
   Lock,
   Maximize2,
   Minimize2,
   Moon,
+  Phone,
   RotateCcw,
   ShieldAlert,
   Speech,
   Sun,
   Volume2,
   VolumeX,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { Book } from '@/lib/books';
+import { getBookTheme } from '@/lib/book-themes';
 import LibraryScene from '@/components/three/LibraryScene';
 import BookOpenAnimation from '@/components/three/BookOpenAnimation';
 import BookLoader from '@/components/BookLoader';
-import { playPageTurnSound } from '@/lib/page-sound';
+import {
+  playBookOpenSound,
+  playPageTurnSound,
+  unlockAudio,
+} from '@/lib/page-sound';
 
 type ReadTheme = 'ivory' | 'sepia' | 'midnight';
 
@@ -40,163 +48,16 @@ const THEME_FILTER: Record<ReadTheme, string> = {
   midnight: 'invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(1.04)',
 };
 
-interface PdfPageSlideProps {
-  pdfDoc: PDFDocumentProxy;
-  pageNumber: number;
-  activePage: number;
-  zoom: number;
-  theme: ReadTheme;
-  focusMode: boolean;
-}
-
-function PdfPageSlide({
-  pdfDoc,
-  pageNumber,
-  activePage,
-  zoom,
-  theme,
-  focusMode,
-}: PdfPageSlideProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [rendered, setRendered] = useState(false);
-  const [viewportEpoch, setViewportEpoch] = useState(0);
-
-  const shouldRender = Math.abs(pageNumber - activePage) <= 2;
-
-  useEffect(() => {
-    if (!shouldRender) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const onResize = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setViewportEpoch((n) => n + 1), 150);
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (timer) clearTimeout(timer);
-    };
-  }, [shouldRender]);
-
-  useEffect(() => {
-    if (!shouldRender) return;
-    let cancelled = false;
-    let renderTask: RenderTask | null = null;
-
-    const renderPage = async () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      try {
-        const page = await pdfDoc.getPage(pageNumber);
-        if (cancelled) return;
-
-        const baseViewport = page.getViewport({ scale: 1 });
-        const maxStageW = focusMode
-          ? Math.min(1120, window.innerWidth - 28)
-          : Math.min(820, window.innerWidth - 36);
-        const maxStageH = focusMode
-          ? window.innerHeight - 130
-          : Math.max(460, window.innerHeight - 210);
-
-        const fitWidthScale = maxStageW / baseViewport.width;
-        const fitHeightScale = maxStageH / baseViewport.height;
-        const baseScale = Math.min(fitWidthScale, fitHeightScale);
-        const scale = Math.max(0.45, baseScale * zoom);
-
-        const viewport = page.getViewport({ scale });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-        const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
-
-        renderTask = page.render({
-          canvas,
-          viewport,
-          transform,
-        });
-        await renderTask.promise;
-        if (!cancelled) {
-          setRendered(true);
-        }
-      } catch {
-        // Ignore cancelled renders when paging quickly
-      }
-    };
-
-    renderPage();
-
-    return () => {
-      cancelled = true;
-      try {
-        renderTask?.cancel();
-      } catch {
-        // Ignore cancel errors
-      }
-    };
-  }, [pdfDoc, pageNumber, zoom, focusMode, shouldRender, viewportEpoch]);
-
-  return (
-    <div
-      data-page={pageNumber}
-      className="snap-center shrink-0 w-full flex flex-col items-center justify-center px-2 sm:px-6"
-    >
-      <div
-        className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border border-amber-200/15 bg-[#16100b]/95 p-1.5 sm:p-3 shadow-2xl shadow-black/75 ${
-          zoom > 1.05 ? 'overflow-auto max-h-[76dvh]' : 'overflow-hidden'
-        }`}
-      >
-        {!rendered && (
-          <div className="flex h-[56dvh] w-[72vw] max-w-[540px] flex-col items-center justify-center gap-3 text-xs text-amber-200/65">
-            <div className="bookish-loader-book scale-75" aria-hidden="true">
-              <div className="bookish-loader-page" />
-              <div className="bookish-loader-page" />
-            </div>
-            <span>Turning to page {pageNumber}...</span>
-          </div>
-        )}
-
-        <div className={`relative ${rendered ? 'block' : 'hidden'}`}>
-          <canvas
-            ref={canvasRef}
-            style={{ filter: THEME_FILTER[theme] }}
-            className="block rounded-lg transition-[filter] duration-300"
-          />
-
-          {/* Subtle center book gutter shadow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-black/20 to-transparent"
-          />
-
-          {/* Subtle non-interactive anti-capture watermark */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.055]"
-          >
-            <span className="-rotate-24 whitespace-nowrap font-serif text-lg sm:text-3xl font-bold tracking-[0.35em] text-amber-900">
-              BOOKISH • PROTECTED READ
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <span className="mt-2.5 text-[11px] font-medium tracking-[0.2em] text-amber-200/60 uppercase">
-        Page {pageNumber}
-      </span>
-    </div>
-  );
-}
-
 export default function ScrollBookReader({
   book,
   relatedBooks,
   skipInitialAnimation = false,
 }: ScrollBookReaderProps) {
+  const bookTheme = useMemo(() => getBookTheme(book), [book]);
+
   const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [focusMode, setFocusMode] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [theme, setTheme] = useState<ReadTheme>('sepia');
   const [zoom, setZoom] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -205,10 +66,16 @@ export default function ScrollBookReader({
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [loadingProgress, setLoadingProgress] = useState(8);
+  const [pageRendered, setPageRendered] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState(10);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [viewportEpoch, setViewportEpoch] = useState(0);
 
-  // Page-turn 3D leaf overlay state
+  // Touch drag offset for smooth Android/iOS swipe feedback
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // 3D Page-turn leaf overlay
   const [turnAnim, setTurnAnim] = useState<{
     key: number;
     dir: 'next' | 'prev';
@@ -218,8 +85,9 @@ export default function ScrollBookReader({
   const [privacyShield, setPrivacyShield] = useState(false);
   const [shieldNotice, setShieldNotice] = useState<string | null>(null);
   const shieldTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const lastSoundPageRef = useRef(1);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const prewarmCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const wheelLockRef = useRef(0);
 
   const triggerTemporaryShield = useCallback((reason: string) => {
@@ -231,7 +99,7 @@ export default function ScrollBookReader({
         setPrivacyShield(false);
         setShieldNotice(null);
       }
-    }, 2600);
+    }, 2800);
   }, []);
 
   // Anti-screenshot, anti-print, anti-save, and window-blur protection
@@ -299,6 +167,7 @@ export default function ScrollBookReader({
     window.addEventListener('blur', handleBlur);
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handleBlur);
 
     return () => {
       window.removeEventListener('keydown', handleKeyGuard, true);
@@ -306,6 +175,7 @@ export default function ScrollBookReader({
       window.removeEventListener('blur', handleBlur);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handleBlur);
       if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -313,7 +183,21 @@ export default function ScrollBookReader({
     };
   }, [triggerTemporaryShield]);
 
-  // Parallelized PDF token + PDF.js import for faster startup
+  // Resize listener for responsive tablet/phone orientation changes
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onResize = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setViewportEpoch((n) => n + 1), 140);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // Fast parallelized PDF initialization with large 512KB Range chunks (much faster on Android!)
   useEffect(() => {
     let active = true;
     let loadingTask: PDFDocumentLoadingTask | null = null;
@@ -321,7 +205,7 @@ export default function ScrollBookReader({
     const loadBook = async () => {
       try {
         setLoadError(null);
-        setLoadingProgress(10);
+        setLoadingProgress(12);
 
         const [tokenRes, pdfjs] = await Promise.all([
           fetch(`/api/read/${encodeURIComponent(book.id)}`, {
@@ -337,12 +221,13 @@ export default function ScrollBookReader({
         const { token } = (await tokenRes.json()) as { token: string };
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
+        const isMobile = window.innerWidth < 768;
         loadingTask = pdfjs.getDocument({
           url: `/api/read/${encodeURIComponent(book.id)}`,
           httpHeaders: {
             'x-bookish-token': token,
           },
-          rangeChunkSize: 65536,
+          rangeChunkSize: isMobile ? 262144 : 524288,
           disableAutoFetch: true,
           disableStream: false,
         });
@@ -388,7 +273,84 @@ export default function ScrollBookReader({
     };
   }, [book.id]);
 
-  // Scroll track to a specific page in RTL mode + trigger 3D turn animation + sound
+  // Render active page fast, then pre-warm next page silently
+  useEffect(() => {
+    if (!pdfDoc) return;
+    let cancelled = false;
+    let renderTask: RenderTask | null = null;
+    let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const renderActivePage = async () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      setPageRendered(false);
+      try {
+        const page = await pdfDoc.getPage(currentPage);
+        if (cancelled) return;
+
+        const isMobile = window.innerWidth < 768;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const maxStageW = focusMode
+          ? Math.min(1120, window.innerWidth - 20)
+          : Math.min(820, window.innerWidth - 28);
+        const maxStageH = focusMode
+          ? window.innerHeight - 115
+          : Math.max(420, window.innerHeight - 205);
+
+        const baseScale = Math.min(
+          maxStageW / baseViewport.width,
+          maxStageH / baseViewport.height
+        );
+        const scale = Math.max(0.45, baseScale * zoom);
+        const viewport = page.getViewport({ scale });
+        const dpr = isMobile
+          ? Math.min(window.devicePixelRatio || 1, 1.35)
+          : Math.min(window.devicePixelRatio || 1, 1.85);
+
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
+        renderTask = page.render({ canvas, viewport, transform });
+        await renderTask.promise;
+        if (!cancelled) {
+          setPageRendered(true);
+          // Silently pre-fetch next page in PDF.js cache so page turning feels instant
+          if (currentPage < pdfDoc.numPages) {
+            prewarmTimer = setTimeout(() => {
+              if (cancelled) return;
+              pdfDoc.getPage(currentPage + 1).then((nextPage) => {
+                if (cancelled || !prewarmCanvasRef.current) return;
+                const vp = nextPage.getViewport({ scale: 0.5 });
+                prewarmCanvasRef.current.width = Math.floor(vp.width);
+                prewarmCanvasRef.current.height = Math.floor(vp.height);
+                nextPage
+                  .render({ canvas: prewarmCanvasRef.current, viewport: vp })
+                  .promise.catch(() => {});
+              }).catch(() => {});
+            }, 140);
+          }
+        }
+      } catch {
+        // Ignore cancelled renders on rapid page turn
+      }
+    };
+
+    renderActivePage();
+
+    return () => {
+      cancelled = true;
+      if (prewarmTimer) clearTimeout(prewarmTimer);
+      try {
+        renderTask?.cancel();
+      } catch {
+        // Ignore cancel errors
+      }
+    };
+  }, [pdfDoc, currentPage, zoom, focusMode, viewportEpoch]);
+
   const goToPage = useCallback(
     (targetPage: number) => {
       if (!numPages) return;
@@ -400,56 +362,84 @@ export default function ScrollBookReader({
       if (soundEnabled) {
         playPageTurnSound(dir);
       }
-      lastSoundPageRef.current = clamped;
       setCurrentPage(clamped);
-
-      const track = trackRef.current;
-      if (track) {
-        const slideEl = track.querySelector<HTMLElement>(
-          `[data-page="${clamped}"]`
-        );
-        slideEl?.scrollIntoView({
-          behavior: 'smooth',
-          inline: 'center',
-          block: 'nearest',
-        });
-      }
+      setDragOffsetX(0);
     },
     [numPages, currentPage, soundEnabled]
   );
 
-  // Detect active page during horizontal RTL swipe/scroll
-  const handleTrackScroll = useCallback(() => {
-    const track = trackRef.current;
-    if (!track || !numPages) return;
-    const width = track.clientWidth || 1;
-    // In RTL flex containers, Math.abs(scrollLeft) works cleanly across Chrome/Safari/Firefox
-    const approxPage = Math.min(
-      numPages,
-      Math.max(1, Math.round(Math.abs(track.scrollLeft) / width) + 1)
-    );
-    if (approxPage !== lastSoundPageRef.current) {
-      const dir: 'next' | 'prev' =
-        approxPage > lastSoundPageRef.current ? 'next' : 'prev';
-      setTurnAnim({ key: Date.now(), dir });
-      if (soundEnabled) {
-        playPageTurnSound(dir);
+  // Touch swipe handlers for silky Android & iOS Right-to-Left page turning + 3-finger screenshot shield
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      unlockAudio();
+      if (e.touches.length >= 3) {
+        triggerTemporaryShield(
+          'Multi-finger screenshot gesture is blocked in BOOKISH Protected Mode.'
+        );
+        touchStartRef.current = null;
+        return;
       }
-      lastSoundPageRef.current = approxPage;
-      setCurrentPage(approxPage);
-    }
-  }, [numPages, soundEnabled]);
+      if (e.touches.length === 1 && zoom <= 1.05) {
+        touchStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+        };
+      }
+    },
+    [zoom, triggerTemporaryShield]
+  );
 
-  // Map mouse wheel to right-to-left page scrolling (or Ctrl+Wheel to Focus Zoom)
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (e.touches.length >= 3) {
+        triggerTemporaryShield(
+          'Multi-finger screenshot gesture is blocked in BOOKISH Protected Mode.'
+        );
+        return;
+      }
+      if (!touchStartRef.current || e.touches.length !== 1 || zoom > 1.05) {
+        return;
+      }
+      const dx = e.touches[0].clientX - touchStartRef.current.x;
+      const dy = e.touches[0].clientY - touchStartRef.current.y;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDragOffsetX(Math.max(-90, Math.min(90, dx * 0.45)));
+      }
+    },
+    [zoom, triggerTemporaryShield]
+  );
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      if (!touchStartRef.current || zoom > 1.05) {
+        setDragOffsetX(0);
+        touchStartRef.current = null;
+        return;
+      }
+      const endX = e.changedTouches[0]?.clientX ?? touchStartRef.current.x;
+      const dx = endX - touchStartRef.current.x;
+      touchStartRef.current = null;
+      setDragOffsetX(0);
+
+      // Right-to-Left swipe (finger moves left: dx < -38) -> Next Page!
+      if (dx < -38) {
+        goToPage(currentPage + 1);
+      } else if (dx > 38) {
+        goToPage(currentPage - 1);
+      }
+    },
+    [zoom, currentPage, goToPage]
+  );
+
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
+      unlockAudio();
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.12 : -0.12;
+        const delta = e.deltaY < 0 ? 0.14 : -0.14;
         setZoom((z) => Math.max(0.75, Math.min(2.4, +(z + delta).toFixed(2))));
         return;
       }
-      // When zoomed in, allow natural vertical panning inside the page card
       if (zoom > 1.05) return;
 
       const primaryDelta =
@@ -457,7 +447,7 @@ export default function ScrollBookReader({
       if (Math.abs(primaryDelta) < 12) return;
 
       const now = Date.now();
-      if (now - wheelLockRef.current < 320) return;
+      if (now - wheelLockRef.current < 290) return;
       wheelLockRef.current = now;
 
       if (primaryDelta > 0) {
@@ -472,6 +462,7 @@ export default function ScrollBookReader({
   // Keyboard navigation: ArrowLeft advances forward (Right-to-Left book!), F toggles Focus Mode
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      unlockAudio();
       if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
         goToPage(currentPage + 1);
@@ -480,16 +471,17 @@ export default function ScrollBookReader({
         goToPage(currentPage - 1);
       } else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) {
         setFocusMode((v) => !v);
-      } else if (e.key === 'Escape' && focusMode) {
-        setFocusMode(false);
+      } else if (e.key === 'Escape') {
+        if (showAbout) setShowAbout(false);
+        else if (focusMode) setFocusMode(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [currentPage, goToPage, focusMode]);
+  }, [currentPage, goToPage, focusMode, showAbout]);
 
-  // Optional Read-Aloud Page Voice using browser SpeechSynthesis
   const toggleSpeakPage = useCallback(async () => {
+    unlockAudio();
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (speaking) {
       window.speechSynthesis.cancel();
@@ -526,13 +518,18 @@ export default function ScrollBookReader({
 
   return (
     <div
+      onPointerDown={() => unlockAudio()}
       onContextMenu={(e) => e.preventDefault()}
       onCopy={(e) => e.preventDefault()}
       onCut={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
+      style={{ backgroundImage: bookTheme.bgGradient }}
       className="bookish-protected-reader relative min-h-[100dvh] flex flex-col"
     >
-      <LibraryScene dimmed={true} paused={focusMode} />
+      <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
+
+      {/* Hidden pre-render canvas for instant next-page flip */}
+      <canvas ref={prewarmCanvasRef} className="hidden" aria-hidden="true" />
 
       {showOpeningAnim && (
         <BookOpenAnimation
@@ -545,7 +542,7 @@ export default function ScrollBookReader({
 
       {/* Privacy Curtain against Screenshots & Blur */}
       {privacyShield && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/97 px-6 text-center backdrop-blur-2xl">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/98 px-6 text-center backdrop-blur-2xl">
           <div className="max-w-md rounded-3xl border border-amber-400/30 bg-[#140d09] p-8 shadow-2xl">
             <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
             <h2 className="mt-4 font-serif text-2xl font-bold text-amber-50">
@@ -569,48 +566,125 @@ export default function ScrollBookReader({
         </div>
       )}
 
-      {/* Standard Header (hidden in Focus Mode for distraction-free reading) */}
+      {/* Per-Book Theme About Modal */}
+      {showAbout && (
+        <div
+          onClick={() => setShowAbout(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: bookTheme.bgGradient }}
+            className={`w-full max-w-lg rounded-3xl border ${bookTheme.panelBorder} p-6 shadow-2xl`}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`}
+                  alt={book.title}
+                  referrerPolicy="no-referrer"
+                  className="h-28 w-20 rounded-xl border border-amber-200/20 object-cover shadow-lg"
+                />
+                <div>
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${bookTheme.badgeBg} ${bookTheme.badgeText}`}
+                  >
+                    Book Theme: {bookTheme.name}
+                  </span>
+                  <h2 className="mt-2 font-serif text-xl font-bold text-amber-50">
+                    {book.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-amber-200/75">
+                    {book.category} • {book.language}
+                    {numPages > 0 ? ` • ${numPages} Pages` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAbout(false)}
+                className="rounded-full p-1.5 text-amber-200/75 hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-white/10 bg-black/45 p-4 text-xs sm:text-sm leading-relaxed text-amber-100/85">
+              <p className="font-semibold text-amber-200 mb-1">
+                About This Book
+              </p>
+              <p>{bookTheme.aboutSummary}</p>
+              <p className="mt-2 text-xs text-amber-300/80">
+                {bookTheme.readingFocusHint}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-xs text-amber-200/80">
+                <span>
+                  Owner: <strong className="text-amber-50">Sajal Srivastava</strong>
+                </span>
+                <a
+                  href="tel:8808987671"
+                  className="inline-flex items-center gap-1 text-amber-300 hover:underline"
+                >
+                  <Phone className="h-3 w-3" /> 8808987671
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Header (hidden in Focus Zoom Mode) */}
       {!focusMode && (
-        <header className="sticky top-0 z-30 border-b border-amber-200/10 bg-[#0d0906]/90 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-amber-200/10 bg-[#0d0906]/90 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2">
               <Link
                 href="/"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200/20 bg-black/45 px-3 py-1.5 text-xs font-medium text-amber-100 hover:border-amber-300/45"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/20 bg-black/45 px-2.5 py-1.5 text-xs font-medium text-amber-100 hover:border-amber-300/45"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden xs:inline">Library</span>
               </Link>
               <div className="min-w-0">
-                <h1 className="truncate max-w-[180px] sm:max-w-sm md:max-w-md font-serif text-sm sm:text-lg font-bold text-amber-50">
+                <h1 className="truncate max-w-[155px] sm:max-w-sm md:max-w-md font-serif text-sm sm:text-lg font-bold text-amber-50">
                   {book.title}
                 </h1>
-                <p className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300/70">
-                  <span className="truncate">{book.category}</span>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1 text-emerald-300/85">
+                <p className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300/75">
+                  <span
+                    className="inline-block h-2 w-2 rounded-full"
+                    style={{ backgroundColor: bookTheme.accentHex }}
+                  />
+                  <span className="truncate">{bookTheme.name}</span>
+                  <span className="hidden sm:inline">•</span>
+                  <span className="hidden sm:inline-flex items-center gap-1 text-emerald-300/85">
                     <Lock className="h-2.5 w-2.5" />
-                    RTL Protected Reader
+                    Protected RTL
                   </span>
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              {numPages > 0 && (
-                <span className="rounded-full border border-amber-200/15 bg-black/50 px-2.5 py-1 text-[11px] font-medium text-amber-100">
-                  {currentPage} / {numPages}
-                </span>
-              )}
-
-              {/* Sound Toggle */}
               <button
                 type="button"
-                onClick={() => setSoundEnabled((s) => !s)}
-                title={soundEnabled ? 'Mute page-turn sound' : 'Enable page-turn sound'}
+                onClick={() => setShowAbout(true)}
+                className={`inline-flex items-center gap-1 rounded-full border ${bookTheme.panelBorder} ${bookTheme.badgeBg} px-2.5 py-1.5 text-xs font-medium ${bookTheme.badgeText} hover:brightness-110`}
+              >
+                <Info className="h-3.5 w-3.5" />
+                <span>About</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  setSoundEnabled((s) => !s);
+                }}
+                title={soundEnabled ? 'Mute sound' : 'Enable sound'}
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs transition ${
                   soundEnabled
-                    ? 'border-amber-300/30 bg-amber-500/15 text-amber-200'
+                    ? 'border-amber-300/35 bg-amber-500/15 text-amber-200'
                     : 'border-amber-200/15 bg-black/45 text-amber-200/60'
                 }`}
               >
@@ -619,10 +693,8 @@ export default function ScrollBookReader({
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden md:inline">Sound</span>
               </button>
 
-              {/* Read Aloud Voice */}
               <button
                 type="button"
                 onClick={toggleSpeakPage}
@@ -630,16 +702,15 @@ export default function ScrollBookReader({
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs transition ${
                   speaking
                     ? 'border-amber-400 bg-amber-400 text-stone-950'
-                    : 'border-amber-200/15 bg-black/45 text-amber-100 hover:border-amber-300/40'
+                    : 'border-amber-200/15 bg-black/45 text-amber-100'
                 }`}
               >
                 <Speech className="h-3.5 w-3.5" />
                 <span className="hidden md:inline">
-                  {speaking ? 'Stop Voice' : 'Voice'}
+                  {speaking ? 'Stop' : 'Voice'}
                 </span>
               </button>
 
-              {/* Theme Switcher */}
               <div className="hidden sm:flex items-center rounded-full border border-amber-200/15 bg-black/50 p-0.5">
                 <button
                   type="button"
@@ -678,20 +749,23 @@ export default function ScrollBookReader({
                 </button>
               </div>
 
-              {/* Focus Mode Toggle */}
               <button
                 type="button"
                 onClick={() => setFocusMode(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-semibold text-stone-950 shadow-md shadow-amber-500/20 hover:bg-amber-300"
+                style={{ backgroundColor: bookTheme.accentHex }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-950 shadow-md hover:brightness-110"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Focus Zoom</span>
               </button>
 
-              {/* Replay 3D Open */}
               <button
                 type="button"
-                onClick={() => setShowOpeningAnim(true)}
+                onClick={() => {
+                  unlockAudio();
+                  playBookOpenSound();
+                  setShowOpeningAnim(true);
+                }}
                 title="Replay 3D Book Opening"
                 className="hidden sm:inline-flex items-center gap-1 rounded-full border border-amber-200/20 bg-black/45 px-2.5 py-1.5 text-xs text-amber-100 hover:border-amber-300/45"
               >
@@ -702,8 +776,11 @@ export default function ScrollBookReader({
 
           <div className="h-0.5 w-full bg-amber-950/60">
             <div
-              className="h-full bg-gradient-to-l from-amber-300 to-amber-500 transition-all duration-300"
-              style={{ width: `${progressPct}%` }}
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${progressPct}%`,
+                backgroundColor: bookTheme.accentHex,
+              }}
             />
           </div>
         </header>
@@ -713,11 +790,11 @@ export default function ScrollBookReader({
       <main
         onWheel={handleWheel}
         className={`relative z-10 flex-1 flex flex-col justify-center ${
-          focusMode ? 'px-1 py-3' : 'mx-auto w-full max-w-6xl px-2 py-4 sm:px-6'
+          focusMode ? 'px-1 py-2' : 'mx-auto w-full max-w-6xl px-2 py-3 sm:px-6'
         }`}
       >
         {loadError ? (
-          <div className="mx-auto max-w-xl rounded-3xl border border-red-400/25 bg-[#160c0a]/90 p-8 text-center backdrop-blur-xl">
+          <div className="mx-auto max-w-xl rounded-3xl border border-red-400/25 bg-[#160c0a]/92 p-8 text-center">
             <p className="font-serif text-2xl text-amber-50">
               Unable to load book pages
             </p>
@@ -739,87 +816,126 @@ export default function ScrollBookReader({
             </div>
           </div>
         ) : !pdfDoc ? (
-          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/88 p-6 sm:p-10 backdrop-blur-xl">
+          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/90 p-6 sm:p-10">
             <BookLoader
               title={book.title}
-              subtitle="Streaming encrypted pages for right-to-left reading..."
+              subtitle={`Loading in ${bookTheme.name} theme...`}
               progress={loadingProgress}
             />
           </div>
         ) : (
           <div className="relative flex flex-col items-center w-full">
             {!focusMode && (
-              <div className="mb-2 flex items-center gap-2 text-[11px] text-amber-200/65">
-                <span>← Swipe or scroll to turn pages right-to-left</span>
-                <span className="hidden sm:inline">• Press F for Focus Zoom</span>
+              <div className="mb-2 flex items-center gap-2 text-[11px] text-amber-200/70">
+                <span>← Swipe right-to-left or scroll to turn pages</span>
               </div>
             )}
 
-            {/* Book Stage with 3D Page-Turn Leaf Overlay */}
-            <div className="relative w-full">
-              {/* 3D Turning Leaf Effect */}
-              {turnAnim && (
-                <div
-                  key={turnAnim.key}
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-4 left-1/2 z-20 w-[44%] max-w-[380px] -translate-x-1/2 rounded-xl border border-amber-300/25 bg-gradient-to-r from-[#ede0c8]/85 via-[#faf2e2]/90 to-[#d9c49d]/85 shadow-2xl ${
-                    turnAnim.dir === 'next'
-                      ? 'bookish-turn-leaf-next'
-                      : 'bookish-turn-leaf-prev'
-                  }`}
-                />
-              )}
-
-              {/* Left/Right Edge Tap Controls for effortless RTL reading on mobile & desktop */}
+            {/* Interactive Swipe & 3D Page-Turn Stage */}
+            <div
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              className="relative flex w-full items-center justify-center touch-pan-y"
+            >
+              {/* Left Arrow (Advances forward in Right-to-Left book!) */}
               {currentPage < numPages && (
                 <button
                   type="button"
                   aria-label="Turn to next page"
-                  onClick={() => goToPage(currentPage + 1)}
-                  className="absolute top-1/2 left-1 sm:left-3 z-20 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-amber-200/20 bg-black/55 text-amber-100 backdrop-blur-md transition hover:scale-105 hover:border-amber-400/60 hover:bg-amber-500/25"
+                  onClick={() => {
+                    unlockAudio();
+                    goToPage(currentPage + 1);
+                  }}
+                  className="absolute top-1/2 left-1 sm:left-3 z-20 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-amber-200/25 bg-black/65 text-amber-100 transition active:scale-90 hover:border-amber-400/70"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
               )}
 
+              {/* Right Arrow (Turns back in Right-to-Left book) */}
               {currentPage > 1 && (
                 <button
                   type="button"
                   aria-label="Turn to previous page"
-                  onClick={() => goToPage(currentPage - 1)}
-                  className="absolute top-1/2 right-1 sm:right-3 z-20 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-amber-200/20 bg-black/55 text-amber-100 backdrop-blur-md transition hover:scale-105 hover:border-amber-400/60 hover:bg-amber-500/25"
+                  onClick={() => {
+                    unlockAudio();
+                    goToPage(currentPage - 1);
+                  }}
+                  className="absolute top-1/2 right-1 sm:right-3 z-20 -translate-y-1/2 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-amber-200/25 bg-black/65 text-amber-100 transition active:scale-90 hover:border-amber-400/70"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
               )}
 
-              {/* Horizontal Right-to-Left Snap Track */}
+              {/* Book Frame */}
               <div
-                ref={trackRef}
-                dir="rtl"
-                onScroll={handleTrackScroll}
-                className="bookish-no-scrollbar flex w-full overflow-x-auto snap-x snap-mandatory scroll-smooth items-center"
+                style={{
+                  transform:
+                    dragOffsetX !== 0
+                      ? `translateX(${dragOffsetX}px)`
+                      : undefined,
+                }}
+                className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border ${bookTheme.panelBorder} bg-[#16100b]/95 p-1.5 sm:p-3 shadow-2xl shadow-black/80 transition-transform duration-150 ${
+                  zoom > 1.05 ? 'overflow-auto max-h-[78dvh]' : 'overflow-hidden'
+                }`}
               >
-                {Array.from({ length: numPages }, (_, i) => i + 1).map(
-                  (pageNo) => (
-                    <PdfPageSlide
-                      key={pageNo}
-                      pdfDoc={pdfDoc}
-                      pageNumber={pageNo}
-                      activePage={currentPage}
-                      zoom={zoom}
-                      theme={theme}
-                      focusMode={focusMode}
-                    />
-                  )
+                {/* Full-page 3D Page-Turn Leaf Overlay */}
+                {turnAnim && (
+                  <div
+                    key={turnAnim.key}
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-1.5 sm:inset-3 z-20 rounded-lg border border-amber-300/35 bg-gradient-to-l from-[#f7ebd4]/95 via-[#efe0c2]/95 to-[#d6be93]/95 ${
+                      turnAnim.dir === 'next'
+                        ? 'bookish-turn-leaf-next'
+                        : 'bookish-turn-leaf-prev'
+                    }`}
+                  />
                 )}
+
+                {!pageRendered && (
+                  <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-3 text-xs text-amber-200/70">
+                    <div className="bookish-loader-book scale-75" aria-hidden="true">
+                      <div className="bookish-loader-page" />
+                      <div className="bookish-loader-page" />
+                    </div>
+                    <span>Turning to page {currentPage}...</span>
+                  </div>
+                )}
+
+                <div className={`relative ${pageRendered ? 'block' : 'hidden'}`}>
+                  <canvas
+                    ref={canvasRef}
+                    style={{ filter: THEME_FILTER[theme] }}
+                    className="block rounded-lg transition-[filter] duration-300"
+                  />
+
+                  {/* Subtle physical page spine shadow */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/25 to-transparent"
+                  />
+
+                  {/* Tiled Diagonal Anti-Screenshot Watermark */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-16 overflow-hidden opacity-[0.06]"
+                  >
+                    <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
+                      BOOKISH • SAJAL SRIVASTAVA
+                    </span>
+                    <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
+                      PROTECTED • NO SCREENSHOT
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Bottom Controls Pill (Always accessible; super clean in Focus Zoom Mode!) */}
+            {/* Bottom Controls Pill (Focus Zoom + Theme + Page) */}
             <div
-              className={`mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 rounded-full border border-amber-200/20 bg-[#120b07]/90 px-3 py-1.5 shadow-2xl backdrop-blur-xl ${
-                focusMode ? 'sticky bottom-4 z-30' : ''
+              className={`mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 rounded-full border border-amber-200/20 bg-[#120b07]/92 px-3 py-1.5 shadow-2xl ${
+                focusMode ? 'sticky bottom-3 z-30' : ''
               }`}
             >
               <button
@@ -833,7 +949,7 @@ export default function ScrollBookReader({
                 <ZoomOut className="h-4 w-4" />
               </button>
 
-              <span className="min-w-[46px] text-center text-xs font-semibold text-amber-100">
+              <span className="min-w-[44px] text-center text-xs font-semibold text-amber-100">
                 {Math.round(zoom * 100)}%
               </span>
 
@@ -860,7 +976,7 @@ export default function ScrollBookReader({
 
               <span className="h-4 w-px bg-amber-200/15" />
 
-              <span className="px-1.5 text-xs text-amber-200/80">
+              <span className="px-1 text-xs font-medium text-amber-100">
                 Page {currentPage}/{numPages}
               </span>
 
@@ -878,14 +994,14 @@ export default function ScrollBookReader({
                           : 'sepia'
                       )
                     }
-                    className="rounded-full border border-amber-200/20 px-2.5 py-1 text-[11px] text-amber-100 hover:bg-amber-500/20"
+                    className="rounded-full border border-amber-200/20 px-2.5 py-1 text-[11px] text-amber-100"
                   >
-                    Theme: {theme}
+                    {theme}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSoundEnabled((s) => !s)}
-                    className="rounded-full p-1.5 text-amber-200 hover:bg-amber-500/20"
+                    className="rounded-full p-1.5 text-amber-200"
                     title="Toggle page sound"
                   >
                     {soundEnabled ? (
@@ -897,7 +1013,8 @@ export default function ScrollBookReader({
                   <button
                     type="button"
                     onClick={() => setFocusMode(false)}
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-300"
+                    style={{ backgroundColor: bookTheme.accentHex }}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-stone-950"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                     Exit Focus
@@ -908,43 +1025,66 @@ export default function ScrollBookReader({
           </div>
         )}
 
-        {/* Related Books (hidden in Focus Mode) */}
-        {!focusMode && relatedBooks.length > 0 && (
-          <section className="mt-14 border-t border-amber-200/10 pt-8 px-1">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-amber-50">
-                More Books in This Shelf
-              </h3>
-              <Link
-                href="/#request-book"
-                className="text-xs font-medium text-amber-300 hover:underline"
-              >
-                Request a book →
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
-              {relatedBooks.map((rel) => (
-                <Link
-                  key={rel.id}
-                  href={`/books/${rel.slug}`}
-                  className="group rounded-xl border border-amber-200/15 bg-[#140e0a]/80 p-2 backdrop-blur-md transition hover:-translate-y-1 hover:border-amber-300/45"
+        {/* Inline Per-Book About Card + Related Books (hidden in Focus Mode) */}
+        {!focusMode && (
+          <section className="mt-10 space-y-8 border-t border-amber-200/10 pt-7 px-1">
+            <div
+              className={`rounded-2xl border ${bookTheme.panelBorder} bg-[#130c08]/88 p-5 sm:p-6`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`rounded-full px-3 py-0.5 text-xs font-semibold ${bookTheme.badgeBg} ${bookTheme.badgeText}`}
                 >
-                  <div className="aspect-[2/3] overflow-hidden rounded-lg bg-[#1b120c]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/cover/${encodeURIComponent(rel.id)}`}
-                      alt={rel.title}
-                      loading="lazy"
-                      draggable={false}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                  <p className="mt-2 line-clamp-2 font-serif text-xs font-semibold text-amber-100">
-                    {rel.title}
-                  </p>
-                </Link>
-              ))}
+                  {bookTheme.name} Theme • About This Book
+                </span>
+                <span className="text-xs text-amber-300/75">
+                  Curated by Sajal Srivastava • 8808987671
+                </span>
+              </div>
+              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-amber-100/85">
+                {bookTheme.aboutSummary}
+              </p>
             </div>
+
+            {relatedBooks.length > 0 && (
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="font-serif text-xl sm:text-2xl font-bold text-amber-50">
+                    More Books in This Shelf
+                  </h3>
+                  <Link
+                    href="/#contact-section"
+                    className="text-xs font-medium text-amber-300 hover:underline"
+                  >
+                    Request a book →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+                  {relatedBooks.map((rel) => (
+                    <Link
+                      key={rel.id}
+                      href={`/books/${rel.slug}`}
+                      className="group rounded-xl border border-amber-200/15 bg-[#140e0a]/90 p-2 transition hover:-translate-y-1 hover:border-amber-300/45"
+                    >
+                      <div className="aspect-[2/3] overflow-hidden rounded-lg bg-[#1b120c]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(rel.id)}=w320`}
+                          alt={rel.title}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          draggable={false}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <p className="mt-2 line-clamp-2 font-serif text-xs font-semibold text-amber-100">
+                        {rel.title}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>

@@ -1,7 +1,14 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { BookPlus, CheckCircle2, Send, Sparkles } from 'lucide-react';
+import {
+  BookPlus,
+  CheckCircle2,
+  PhoneCall,
+  Send,
+  Sparkles,
+  UserCheck,
+} from 'lucide-react';
 
 interface SubmittedRequest {
   requestId: string;
@@ -41,9 +48,8 @@ export default function RequestBookSection() {
   const [author, setAuthor] = useState('');
   const [language, setLanguage] = useState('Hindi');
   const [requesterName, setRequesterName] = useState('');
-  const [requesterEmail, setRequesterEmail] = useState('');
   const [notes, setNotes] = useState('');
-  const [website, setWebsite] = useState(''); // honeypot
+  const [website, setWebsite] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +88,6 @@ export default function RequestBookSection() {
           author,
           language,
           requesterName,
-          requesterEmail,
           notes,
           website,
         }),
@@ -103,7 +108,7 @@ export default function RequestBookSection() {
           receivedAt: data.receivedAt,
         },
         ...recentRequests,
-      ].slice(0, 6);
+      ].slice(0, 5);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nextList));
         window.dispatchEvent(new Event(STORAGE_EVENT));
@@ -123,42 +128,76 @@ export default function RequestBookSection() {
 
   return (
     <section
-      id="request-book"
-      className="mx-auto max-w-5xl px-4 pb-20 sm:px-6 lg:px-8"
+      id="contact-section"
+      className="mx-auto max-w-7xl px-3 pb-7 sm:px-6 lg:px-8"
     >
-      <div className="overflow-hidden rounded-3xl border border-amber-300/20 bg-[#140d09]/85 p-6 shadow-2xl shadow-black/70 backdrop-blur-xl sm:p-10">
-        <div className="grid gap-8 lg:grid-cols-5">
-          <div className="lg:col-span-2 flex flex-col justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-200">
-                <BookPlus className="h-3.5 w-3.5 text-amber-300" />
-                Contact &amp; Book Requests
+      <div
+        id="request-book"
+        className="overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-300/25 bg-[#130c08]/88 p-4 sm:p-7 shadow-2xl shadow-black/70"
+      >
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+          {/* Left: Owner & Phone Contact Card */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200 uppercase">
+              <BookPlus className="h-3.5 w-3.5 text-amber-300" />
+              Contact &amp; Book Requests
+            </div>
+
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-amber-50">
+              Need a Specific Book? Request It Directly
+            </h2>
+
+            <p className="text-xs sm:text-sm leading-relaxed text-amber-100/75">
+              Write the name of any book you want added to BOOKISH, or contact
+              the library owner directly.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+              <div className="flex items-center gap-3 rounded-xl border border-amber-200/15 bg-black/45 px-3.5 py-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
+                  <UserCheck className="h-4 w-4" />
+                </span>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-amber-300/75">
+                    Library Owner
+                  </span>
+                  <span className="font-serif text-sm sm:text-base font-bold text-amber-50">
+                    Sajal Srivastava
+                  </span>
+                </div>
               </div>
-              <h2 className="mt-4 font-serif text-3xl font-bold text-amber-50">
-                Can&apos;t Find Your Book?
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-amber-100/75">
-                Write the name of the book you want us to add to the BOOKISH
-                library. Our serverless request desk logs every title for the
-                next shelf update.
-              </p>
+
+              <a
+                href="tel:8808987671"
+                className="flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 transition hover:bg-amber-500/20"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-stone-950">
+                  <PhoneCall className="h-4 w-4" />
+                </span>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-wider text-amber-300/85">
+                    Direct Contact Number
+                  </span>
+                  <span className="text-sm sm:text-base font-bold tracking-wide text-amber-50">
+                    +91 8808987671
+                  </span>
+                </div>
+              </a>
             </div>
 
             {recentRequests.length > 0 && (
-              <div className="mt-6 rounded-2xl border border-amber-200/15 bg-black/35 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Your Requested Books
+              <div className="rounded-xl border border-amber-200/15 bg-black/40 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                  <Sparkles className="h-3 w-3" />
+                  Recently Requested
                 </p>
-                <ul className="mt-2.5 space-y-2 text-xs text-amber-100/85">
-                  {recentRequests.map((item) => (
+                <ul className="mt-2 space-y-1 text-xs text-amber-100/85">
+                  {recentRequests.slice(0, 3).map((item) => (
                     <li
                       key={item.requestId}
-                      className="flex items-center justify-between gap-2 border-b border-amber-200/10 pb-1.5 last:border-none last:pb-0"
+                      className="flex items-center justify-between gap-2"
                     >
-                      <span className="truncate font-medium">
-                        {item.bookName}
-                      </span>
+                      <span className="truncate">{item.bookName}</span>
                       <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
                         {item.language}
                       </span>
@@ -169,8 +208,8 @@ export default function RequestBookSection() {
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 lg:col-span-3">
-            {/* Honeypot */}
+          {/* Right: Fast Compact Request Form */}
+          <form onSubmit={handleSubmit} className="space-y-3 lg:col-span-7">
             <input
               type="text"
               name="website"
@@ -181,31 +220,31 @@ export default function RequestBookSection() {
               className="hidden"
             />
 
-            <div>
-              <label
-                htmlFor="req-book-name"
-                className="mb-1.5 block text-xs font-medium text-amber-200"
-              >
-                Book Name <span className="text-amber-400">*</span>
-              </label>
-              <input
-                id="req-book-name"
-                type="text"
-                required
-                value={bookName}
-                onChange={(e) => setBookName(e.target.value)}
-                placeholder="e.g., Rich Dad Poor Dad (Hindi) or Godan by Premchand"
-                className="w-full rounded-xl border border-amber-200/20 bg-black/45 px-4 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
-              />
-            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="req-book-name"
+                  className="mb-1 block text-xs font-medium text-amber-200"
+                >
+                  Book Name You Want <span className="text-amber-400">*</span>
+                </label>
+                <input
+                  id="req-book-name"
+                  type="text"
+                  required
+                  value={bookName}
+                  onChange={(e) => setBookName(e.target.value)}
+                  placeholder="Write the exact name of the book..."
+                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                />
+              </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="req-author"
-                  className="mb-1.5 block text-xs font-medium text-amber-200"
+                  className="mb-1 block text-xs font-medium text-amber-200"
                 >
-                  Author / Edition (Optional)
+                  Author (Optional)
                 </label>
                 <input
                   id="req-author"
@@ -213,35 +252,33 @@ export default function RequestBookSection() {
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                   placeholder="Author name"
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/45 px-4 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="req-language"
-                  className="mb-1.5 block text-xs font-medium text-amber-200"
+                  className="mb-1 block text-xs font-medium text-amber-200"
                 >
-                  Preferred Language
+                  Language
                 </label>
                 <select
                   id="req-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full rounded-xl border border-amber-200/20 bg-[#120c08] px-4 py-2.5 text-sm text-amber-50 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  className="w-full rounded-xl border border-amber-200/20 bg-[#120c08] px-3.5 py-2.5 text-sm text-amber-50 focus:border-amber-400 focus:outline-none"
                 >
                   <option value="Hindi">Hindi</option>
                   <option value="English">English</option>
                   <option value="Hindi & English">Hindi &amp; English</option>
                 </select>
               </div>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="req-name"
-                  className="mb-1.5 block text-xs font-medium text-amber-200"
+                  className="mb-1 block text-xs font-medium text-amber-200"
                 >
                   Your Name (Optional)
                 </label>
@@ -250,44 +287,27 @@ export default function RequestBookSection() {
                   type="text"
                   value={requesterName}
                   onChange={(e) => setRequesterName(e.target.value)}
-                  placeholder="Reader name"
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/45 px-4 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  placeholder="Your name"
+                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
-                  htmlFor="req-email"
-                  className="mb-1.5 block text-xs font-medium text-amber-200"
+                  htmlFor="req-notes"
+                  className="mb-1 block text-xs font-medium text-amber-200"
                 >
-                  Email for Notify (Optional)
+                  Notes (Optional)
                 </label>
                 <input
-                  id="req-email"
-                  type="email"
-                  value={requesterEmail}
-                  onChange={(e) => setRequesterEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/45 px-4 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  id="req-notes"
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Edition or message..."
+                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
                 />
               </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="req-notes"
-                className="mb-1.5 block text-xs font-medium text-amber-200"
-              >
-                Notes or Message (Optional)
-              </label>
-              <textarea
-                id="req-notes"
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Any specific edition, volume, or category suggestion..."
-                className="w-full rounded-xl border border-amber-200/20 bg-black/45 px-4 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
-              />
             </div>
 
             {error && (
@@ -297,7 +317,7 @@ export default function RequestBookSection() {
             )}
 
             {successMsg && (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-950/50 px-3.5 py-2.5 text-xs text-emerald-200">
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-950/50 px-3.5 py-2 text-xs text-emerald-200">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 <span>{successMsg}</span>
               </div>
@@ -309,7 +329,7 @@ export default function RequestBookSection() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-3 text-sm font-semibold text-stone-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-300 hover:to-amber-400 disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
-              {submitting ? 'Sending Request...' : 'Submit Book Request'}
+              {submitting ? 'Submitting Request...' : 'Request This Book'}
             </button>
           </form>
         </div>

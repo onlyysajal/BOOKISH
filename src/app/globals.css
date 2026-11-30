@@ -96,42 +96,50 @@ body {
 /* Real Book Page-Turn 3D Leaf Animation (Right-to-Left & Left-to-Right) */
 @keyframes pageTurnNext {
   0% {
-    transform: perspective(1800px) rotateY(0deg) scaleX(1);
-    opacity: 0.92;
-  }
-  45% {
-    transform: perspective(1800px) rotateY(-95deg) scaleX(1.04);
+    transform: perspective(1600px) rotateY(0deg);
     opacity: 0.96;
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    transform: perspective(1600px) rotateY(-92deg);
+    opacity: 0.92;
+    box-shadow: -20px 0 40px rgba(0, 0, 0, 0.65);
   }
   100% {
-    transform: perspective(1800px) rotateY(-178deg) scaleX(1);
+    transform: perspective(1600px) rotateY(-180deg);
     opacity: 0;
+    box-shadow: none;
   }
 }
 
 @keyframes pageTurnPrev {
   0% {
-    transform: perspective(1800px) rotateY(0deg) scaleX(1);
-    opacity: 0.92;
-  }
-  45% {
-    transform: perspective(1800px) rotateY(95deg) scaleX(1.04);
+    transform: perspective(1600px) rotateY(-180deg);
     opacity: 0.96;
+    box-shadow: 8px 0 28px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    transform: perspective(1600px) rotateY(-88deg);
+    opacity: 0.92;
+    box-shadow: 20px 0 40px rgba(0, 0, 0, 0.65);
   }
   100% {
-    transform: perspective(1800px) rotateY(178deg) scaleX(1);
+    transform: perspective(1600px) rotateY(0deg);
     opacity: 0;
+    box-shadow: none;
   }
 }
 
 .bookish-turn-leaf-next {
   transform-origin: left center;
-  animation: pageTurnNext 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  backface-visibility: hidden;
+  animation: pageTurnNext 0.44s cubic-bezier(0.25, 0.6, 0.35, 1) forwards;
 }
 
 .bookish-turn-leaf-prev {
-  transform-origin: right center;
-  animation: pageTurnPrev 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  animation: pageTurnPrev 0.44s cubic-bezier(0.25, 0.6, 0.35, 1) forwards;
 }
 
 .bookish-no-scrollbar::-webkit-scrollbar {

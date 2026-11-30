@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { playBookOpenSound } from '@/lib/page-sound';
 
 interface BookOpenAnimationProps {
   bookId: string;
@@ -65,6 +66,8 @@ export default function BookOpenAnimation({
   const completedRef = useRef(false);
 
   useEffect(() => {
+    playBookOpenSound();
+
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
@@ -184,11 +187,12 @@ export default function BookOpenAnimation({
       metalness: 0.12,
     });
 
-    // Load actual book cover image asynchronously onto front cover
+    // Load actual book cover image fast from CDN onto front cover
     const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
     let loadedCoverTex: THREE.Texture | null = null;
     loader.load(
-      `/api/cover/${encodeURIComponent(bookId)}`,
+      `https://lh3.googleusercontent.com/d/${encodeURIComponent(bookId)}=w400`,
       (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         loadedCoverTex = tex;
@@ -240,7 +244,7 @@ export default function BookOpenAnimation({
     window.addEventListener('resize', handleResize);
 
     const startTime = performance.now();
-    const duration = 1550; // ms
+    const duration = 980; // snappy opening ms
     let rafId = 0;
 
     const easeInOutCubic = (x: number) =>
