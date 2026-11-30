@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b0806;
+  --foreground: #fef3c7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), var(--font-devanagari), system-ui, sans-serif;
+  --font-serif: var(--font-serif-display), var(--font-devanagari), Georgia, serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.book-card-perf {
+  content-visibility: auto;
+  contain-intrinsic-size: 260px 410px;
+}
+
+.bookish-protected-reader {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+.bookish-protected-reader canvas {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Block printing / Save-as-PDF in all browsers */
+@media print {
+  html,
+  body,
+  * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
