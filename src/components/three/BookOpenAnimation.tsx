@@ -244,7 +244,7 @@ export default function BookOpenAnimation({
     window.addEventListener('resize', handleResize);
 
     const startTime = performance.now();
-    const duration = 980; // snappy opening ms
+    const duration = 620; // ultra-snappy opening ms
     let rafId = 0;
 
     const easeInOutCubic = (x: number) =>

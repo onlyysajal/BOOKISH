@@ -1,8 +1,15 @@
-// Synthesizes crisp book-opening and paper page-turn sounds via Web Audio API
-// with zero network latency and reliable Android/iOS user-gesture unlocking.
+// Web Audio API sound engine:
+// 1. Crisp book-opening & page-turn paper sounds
+// 2. Continuous soothing ambient reading music (looped harmonic pad, zero MP3 lag)
 
 let audioCtx: AudioContext | null = null;
 let noiseBufferCache: AudioBuffer | null = null;
+
+// Ambient music state
+let musicPlaying = false;
+let musicMasterGain: GainNode | null = null;
+let musicTimer: ReturnType<typeof setInterval> | null = null;
+let chordStep = 0;
 
 function ensureAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -27,7 +34,6 @@ export function unlockAudio(): void {
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
-    // Play a 1-sample silent tick inside user gesture to unlock iOS/Android audio
     const buf = ctx.createBuffer(1, 1, ctx.sampleRate);
     const src = ctx.createBufferSource();
     src.buffer = buf;
@@ -66,41 +72,39 @@ export function playBookOpenSound(): void {
   try {
     const now = ctx.currentTime;
 
-    // 1. Soft leather cover thud/creak
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(58, now + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(58, now + 0.16);
     oscGain.gain.setValueAtTime(0.001, now);
-    oscGain.gain.linearRampToValueAtTime(0.28, now + 0.025);
-    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    oscGain.gain.linearRampToValueAtTime(0.24, now + 0.025);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(oscGain);
     oscGain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.23);
+    osc.stop(now + 0.21);
 
-    // 2. Crisp fanning pages whoosh
-    const dur = 0.45;
+    const dur = 0.38;
     const noise = ctx.createBufferSource();
     noise.buffer = getPinkNoiseBuffer(ctx, dur);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.Q.value = 0.9;
-    filter.frequency.setValueAtTime(900, now + 0.05);
-    filter.frequency.exponentialRampToValueAtTime(2600, now + 0.28);
+    filter.frequency.setValueAtTime(950, now + 0.04);
+    filter.frequency.exponentialRampToValueAtTime(2500, now + 0.24);
     filter.frequency.exponentialRampToValueAtTime(1100, now + dur);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.36, now + 0.12);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.1);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
-    noise.start(now + 0.03);
+    noise.start(now + 0.02);
     noise.stop(now + dur);
   } catch {
     // Ignore audio failures
@@ -113,7 +117,7 @@ export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
 
   try {
     const now = ctx.currentTime;
-    const dur = 0.26;
+    const dur = 0.24;
 
     const src = ctx.createBufferSource();
     src.buffer = getPinkNoiseBuffer(ctx, dur);
@@ -124,14 +128,14 @@ export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
     filter.frequency.setValueAtTime(direction === 'next' ? 1200 : 1900, now);
     filter.frequency.exponentialRampToValueAtTime(
       direction === 'next' ? 2700 : 1050,
-      now + 0.16
+      now + 0.15
     );
     filter.frequency.exponentialRampToValueAtTime(950, now + dur);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.42, now + 0.04);
-    gain.gain.linearRampToValueAtTime(0.24, now + 0.12);
+    gain.gain.linearRampToValueAtTime(0.4, now + 0.035);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.11);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     src.connect(filter);
@@ -142,5 +146,95 @@ export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
     src.stop(now + dur);
   } catch {
     // Ignore audio errors
+  }
+}
+
+// Gentle warm ambient reading chords (Cmaj9 -> Am9 -> Fmaj9 -> G6)
+const AMBIENT_CHORDS = [
+  [130.81, 196.0, 246.94, 293.66], // Cmaj9
+  [110.0, 164.81, 220.0, 246.94],  // Am9
+  [87.31, 130.81, 174.61, 220.0],  // Fmaj7
+  [98.0, 146.83, 196.0, 246.94],   // G6
+];
+
+function triggerAmbientChord(ctx: AudioContext, dest: AudioNode): void {
+  const chord = AMBIENT_CHORDS[chordStep % AMBIENT_CHORDS.length];
+  chordStep += 1;
+  const now = ctx.currentTime;
+  const dur = 5.4;
+
+  for (const freq of chord) {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(750, now);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.09, now + 1.4);
+    env.gain.setValueAtTime(0.085, now + 3.4);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(dest);
+
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  }
+}
+
+export function startAmbientMusic(ducked = false): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+
+  if (!musicMasterGain) {
+    musicMasterGain = ctx.createGain();
+    musicMasterGain.gain.value = ducked ? 0.04 : 0.16;
+    musicMasterGain.connect(ctx.destination);
+  } else {
+    musicMasterGain.gain.setTargetAtTime(
+      ducked ? 0.04 : 0.16,
+      ctx.currentTime,
+      0.25
+    );
+  }
+
+  if (musicPlaying) return;
+  musicPlaying = true;
+
+  triggerAmbientChord(ctx, musicMasterGain);
+  musicTimer = setInterval(() => {
+    if (!musicPlaying || !audioCtx || !musicMasterGain) return;
+    if (document.hidden) return;
+    triggerAmbientChord(audioCtx, musicMasterGain);
+  }, 4600);
+}
+
+export function setAmbientMusicDucked(ducked: boolean): void {
+  if (!audioCtx || !musicMasterGain) return;
+  musicMasterGain.gain.setTargetAtTime(
+    ducked ? 0.035 : 0.16,
+    audioCtx.currentTime,
+    0.25
+  );
+}
+
+export function stopAmbientMusic(): void {
+  musicPlaying = false;
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+  if (audioCtx && musicMasterGain) {
+    try {
+      musicMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
+    } catch {
+      // Ignore
+    }
   }
 }

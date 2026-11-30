@@ -43,7 +43,11 @@ function subscribeRequests(callback: () => void): () => void {
   };
 }
 
-export default function RequestBookSection() {
+export default function RequestBookSection({
+  dayMode = false,
+}: {
+  dayMode?: boolean;
+}) {
   const [bookName, setBookName] = useState('');
   const [author, setAuthor] = useState('');
   const [language, setLanguage] = useState('Hindi');
@@ -126,6 +130,14 @@ export default function RequestBookSection() {
     }
   };
 
+  const inputClass = dayMode
+    ? 'w-full rounded-xl border border-amber-900/20 bg-white/90 px-3.5 py-2.5 text-sm text-[#22150c] placeholder:text-amber-900/45 focus:border-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/20'
+    : 'w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20';
+
+  const labelClass = dayMode
+    ? 'mb-1 block text-xs font-semibold text-[#4a301d]'
+    : 'mb-1 block text-xs font-medium text-amber-200';
+
   return (
     <section
       id="contact-section"
@@ -133,35 +145,59 @@ export default function RequestBookSection() {
     >
       <div
         id="request-book"
-        className="overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-300/25 bg-[#130c08]/88 p-4 sm:p-7 shadow-2xl shadow-black/70"
+        className={`overflow-hidden rounded-2xl sm:rounded-3xl border p-4 sm:p-7 shadow-2xl transition-colors duration-300 ${
+          dayMode
+            ? 'border-amber-900/15 bg-[#fff9ee]/92 text-[#22150c] shadow-amber-950/15'
+            : 'border-amber-300/25 bg-[#130c08]/90 text-amber-50 shadow-black/70'
+        }`}
       >
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
           {/* Left: Owner & Phone Contact Card */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200 uppercase">
-              <BookPlus className="h-3.5 w-3.5 text-amber-300" />
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wider uppercase ${
+                dayMode
+                  ? 'border-amber-700/25 bg-amber-100 text-amber-900'
+                  : 'border-amber-300/30 bg-amber-500/15 text-amber-200'
+              }`}
+            >
+              <BookPlus className="h-3.5 w-3.5 text-amber-500" />
               Contact &amp; Book Requests
             </div>
 
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-amber-50">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold">
               Need a Specific Book? Request It Directly
             </h2>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-amber-100/75">
+            <p
+              className={`text-xs sm:text-sm leading-relaxed ${
+                dayMode ? 'text-[#5b3e28]' : 'text-amber-100/75'
+              }`}
+            >
               Write the name of any book you want added to BOOKISH, or contact
               the library owner directly.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-              <div className="flex items-center gap-3 rounded-xl border border-amber-200/15 bg-black/45 px-3.5 py-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
+              <div
+                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 ${
+                  dayMode
+                    ? 'border-amber-900/15 bg-amber-50/80'
+                    : 'border-amber-200/15 bg-black/45'
+                }`}
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-500">
                   <UserCheck className="h-4 w-4" />
                 </span>
                 <div>
-                  <span className="block text-[10px] uppercase tracking-wider text-amber-300/75">
+                  <span
+                    className={`block text-[10px] uppercase tracking-wider ${
+                      dayMode ? 'text-amber-800' : 'text-amber-300/75'
+                    }`}
+                  >
                     Library Owner
                   </span>
-                  <span className="font-serif text-sm sm:text-base font-bold text-amber-50">
+                  <span className="font-serif text-sm sm:text-base font-bold">
                     Sajal Srivastava
                   </span>
                 </div>
@@ -169,16 +205,24 @@ export default function RequestBookSection() {
 
               <a
                 href="tel:8808987671"
-                className="flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 transition hover:bg-amber-500/20"
+                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition ${
+                  dayMode
+                    ? 'border-amber-700/30 bg-amber-100/80 hover:bg-amber-200/70'
+                    : 'border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20'
+                }`}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400 text-stone-950">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-stone-950">
                   <PhoneCall className="h-4 w-4" />
                 </span>
                 <div>
-                  <span className="block text-[10px] uppercase tracking-wider text-amber-300/85">
+                  <span
+                    className={`block text-[10px] uppercase tracking-wider ${
+                      dayMode ? 'text-amber-900' : 'text-amber-300/85'
+                    }`}
+                  >
                     Direct Contact Number
                   </span>
-                  <span className="text-sm sm:text-base font-bold tracking-wide text-amber-50">
+                  <span className="text-sm sm:text-base font-bold tracking-wide">
                     +91 8808987671
                   </span>
                 </div>
@@ -186,19 +230,25 @@ export default function RequestBookSection() {
             </div>
 
             {recentRequests.length > 0 && (
-              <div className="rounded-xl border border-amber-200/15 bg-black/40 p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+              <div
+                className={`rounded-xl border p-3 ${
+                  dayMode
+                    ? 'border-amber-900/15 bg-amber-50/70'
+                    : 'border-amber-200/15 bg-black/40'
+                }`}
+              >
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-500">
                   <Sparkles className="h-3 w-3" />
                   Recently Requested
                 </p>
-                <ul className="mt-2 space-y-1 text-xs text-amber-100/85">
+                <ul className="mt-2 space-y-1 text-xs">
                   {recentRequests.slice(0, 3).map((item) => (
                     <li
                       key={item.requestId}
                       className="flex items-center justify-between gap-2"
                     >
                       <span className="truncate">{item.bookName}</span>
-                      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
+                      <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-300">
                         {item.language}
                       </span>
                     </li>
@@ -208,7 +258,7 @@ export default function RequestBookSection() {
             )}
           </div>
 
-          {/* Right: Fast Compact Request Form */}
+          {/* Right: Request Form */}
           <form onSubmit={handleSubmit} className="space-y-3 lg:col-span-7">
             <input
               type="text"
@@ -222,11 +272,8 @@ export default function RequestBookSection() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label
-                  htmlFor="req-book-name"
-                  className="mb-1 block text-xs font-medium text-amber-200"
-                >
-                  Book Name You Want <span className="text-amber-400">*</span>
+                <label htmlFor="req-book-name" className={labelClass}>
+                  Book Name You Want <span className="text-amber-500">*</span>
                 </label>
                 <input
                   id="req-book-name"
@@ -235,15 +282,12 @@ export default function RequestBookSection() {
                   value={bookName}
                   onChange={(e) => setBookName(e.target.value)}
                   placeholder="Write the exact name of the book..."
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="req-author"
-                  className="mb-1 block text-xs font-medium text-amber-200"
-                >
+                <label htmlFor="req-author" className={labelClass}>
                   Author (Optional)
                 </label>
                 <input
@@ -252,22 +296,19 @@ export default function RequestBookSection() {
                   value={author}
                   onChange={(e) => setAuthor(e.target.value)}
                   placeholder="Author name"
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="req-language"
-                  className="mb-1 block text-xs font-medium text-amber-200"
-                >
+                <label htmlFor="req-language" className={labelClass}>
                   Language
                 </label>
                 <select
                   id="req-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full rounded-xl border border-amber-200/20 bg-[#120c08] px-3.5 py-2.5 text-sm text-amber-50 focus:border-amber-400 focus:outline-none"
+                  className={inputClass}
                 >
                   <option value="Hindi">Hindi</option>
                   <option value="English">English</option>
@@ -276,10 +317,7 @@ export default function RequestBookSection() {
               </div>
 
               <div>
-                <label
-                  htmlFor="req-name"
-                  className="mb-1 block text-xs font-medium text-amber-200"
-                >
+                <label htmlFor="req-name" className={labelClass}>
                   Your Name (Optional)
                 </label>
                 <input
@@ -288,15 +326,12 @@ export default function RequestBookSection() {
                   value={requesterName}
                   onChange={(e) => setRequesterName(e.target.value)}
                   placeholder="Your name"
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="req-notes"
-                  className="mb-1 block text-xs font-medium text-amber-200"
-                >
+                <label htmlFor="req-notes" className={labelClass}>
                   Notes (Optional)
                 </label>
                 <input
@@ -305,19 +340,19 @@ export default function RequestBookSection() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Edition or message..."
-                  className="w-full rounded-xl border border-amber-200/20 bg-black/55 px-3.5 py-2.5 text-sm text-amber-50 placeholder:text-amber-200/40 focus:border-amber-400 focus:outline-none"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             {error && (
-              <p className="rounded-xl border border-red-400/30 bg-red-950/50 px-3.5 py-2 text-xs text-red-200">
+              <p className="rounded-xl border border-red-500/35 bg-red-950/50 px-3.5 py-2 text-xs text-red-200">
                 {error}
               </p>
             )}
 
             {successMsg && (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/30 bg-emerald-950/50 px-3.5 py-2 text-xs text-emerald-200">
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/35 bg-emerald-950/60 px-3.5 py-2 text-xs text-emerald-100">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 <span>{successMsg}</span>
               </div>

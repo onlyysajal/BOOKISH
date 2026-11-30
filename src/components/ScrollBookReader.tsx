@@ -11,8 +11,8 @@ import {
   Maximize2,
   Minimize2,
   Moon,
+  Music,
   Phone,
-  RotateCcw,
   ShieldAlert,
   Speech,
   Sun,
@@ -29,8 +29,10 @@ import LibraryScene from '@/components/three/LibraryScene';
 import BookOpenAnimation from '@/components/three/BookOpenAnimation';
 import BookLoader from '@/components/BookLoader';
 import {
-  playBookOpenSound,
   playPageTurnSound,
+  setAmbientMusicDucked,
+  startAmbientMusic,
+  stopAmbientMusic,
   unlockAudio,
 } from '@/lib/page-sound';
 
@@ -48,6 +50,32 @@ const THEME_FILTER: Record<ReadTheme, string> = {
   midnight: 'invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(1.04)',
 };
 
+function splitIntoShortSentences(text: string): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  const rawParts = cleaned.split(/(?<=[.!?।])\s+/);
+  const chunks: string[] = [];
+  for (const part of rawParts) {
+    if (part.length <= 160) {
+      if (part.trim()) chunks.push(part.trim());
+    } else {
+      // Break long sentences cleanly on commas or word boundaries
+      const words = part.split(' ');
+      let buf = '';
+      for (const w of words) {
+        if ((buf + ' ' + w).length > 150 && buf) {
+          chunks.push(buf.trim());
+          buf = w;
+        } else {
+          buf = (buf + ' ' + w).trim();
+        }
+      }
+      if (buf) chunks.push(buf.trim());
+    }
+  }
+  return chunks;
+}
+
 export default function ScrollBookReader({
   book,
   relatedBooks,
@@ -61,33 +89,33 @@ export default function ScrollBookReader({
   const [theme, setTheme] = useState<ReadTheme>('sepia');
   const [zoom, setZoom] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicEnabled, setMusicEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [ttsNotice, setTtsNotice] = useState<string | null>(null);
 
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageRendered, setPageRendered] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState(10);
+  const [loadingProgress, setLoadingProgress] = useState(15);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [viewportEpoch, setViewportEpoch] = useState(0);
 
-  // Touch drag offset for smooth Android/iOS swipe feedback
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // 3D Page-turn leaf overlay
   const [turnAnim, setTurnAnim] = useState<{
     key: number;
     dir: 'next' | 'prev';
   } | null>(null);
 
-  // Anti-screenshot privacy shield
   const [privacyShield, setPrivacyShield] = useState(false);
   const [shieldNotice, setShieldNotice] = useState<string | null>(null);
   const shieldTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const prewarmCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pageTextCacheRef = useRef<Map<number, string>>(new Map());
+  const ttsActiveRef = useRef(false);
   const wheelLockRef = useRef(0);
 
   const triggerTemporaryShield = useCallback((reason: string) => {
@@ -100,6 +128,17 @@ export default function ScrollBookReader({
         setShieldNotice(null);
       }
     }, 2800);
+  }, []);
+
+  // Stop ambient music & TTS cleanly on unmount
+  useEffect(() => {
+    return () => {
+      ttsActiveRef.current = false;
+      stopAmbientMusic();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
 
   // Anti-screenshot, anti-print, anti-save, and window-blur protection
@@ -177,13 +216,10 @@ export default function ScrollBookReader({
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pagehide', handleBlur);
       if (shieldTimeoutRef.current) clearTimeout(shieldTimeoutRef.current);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
     };
   }, [triggerTemporaryShield]);
 
-  // Resize listener for responsive tablet/phone orientation changes
+  // Resize listener for responsive phone/tablet rotation
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onResize = () => {
@@ -197,7 +233,7 @@ export default function ScrollBookReader({
     };
   }, []);
 
-  // Fast parallelized PDF initialization with large 512KB Range chunks (much faster on Android!)
+  // Fast parallelized PDF initialization with 2 MB chunks (loads typical 1-2MB books in 1 request!)
   useEffect(() => {
     let active = true;
     let loadingTask: PDFDocumentLoadingTask | null = null;
@@ -205,7 +241,7 @@ export default function ScrollBookReader({
     const loadBook = async () => {
       try {
         setLoadError(null);
-        setLoadingProgress(12);
+        setLoadingProgress(18);
 
         const [tokenRes, pdfjs] = await Promise.all([
           fetch(`/api/read/${encodeURIComponent(book.id)}`, {
@@ -221,13 +257,12 @@ export default function ScrollBookReader({
         const { token } = (await tokenRes.json()) as { token: string };
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
-        const isMobile = window.innerWidth < 768;
         loadingTask = pdfjs.getDocument({
           url: `/api/read/${encodeURIComponent(book.id)}`,
           httpHeaders: {
             'x-bookish-token': token,
           },
-          rangeChunkSize: isMobile ? 262144 : 524288,
+          rangeChunkSize: 2097152, // 2 MB chunk minimizes round trips on mobile & desktop
           disableAutoFetch: true,
           disableStream: false,
         });
@@ -273,12 +308,12 @@ export default function ScrollBookReader({
     };
   }, [book.id]);
 
-  // Render active page fast, then pre-warm next page silently
+  // Render active page fast, then pre-extract text in background for zero-lag Talk-to-Speech
   useEffect(() => {
     if (!pdfDoc) return;
     let cancelled = false;
     let renderTask: RenderTask | null = null;
-    let prewarmTimer: ReturnType<typeof setTimeout> | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
     const renderActivePage = async () => {
       const canvas = canvasRef.current;
@@ -304,8 +339,8 @@ export default function ScrollBookReader({
         const scale = Math.max(0.45, baseScale * zoom);
         const viewport = page.getViewport({ scale });
         const dpr = isMobile
-          ? Math.min(window.devicePixelRatio || 1, 1.35)
-          : Math.min(window.devicePixelRatio || 1, 1.85);
+          ? Math.min(window.devicePixelRatio || 1, 1.25)
+          : Math.min(window.devicePixelRatio || 1, 1.75);
 
         canvas.width = Math.floor(viewport.width * dpr);
         canvas.height = Math.floor(viewport.height * dpr);
@@ -315,23 +350,29 @@ export default function ScrollBookReader({
         const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
         renderTask = page.render({ canvas, viewport, transform });
         await renderTask.promise;
+
         if (!cancelled) {
           setPageRendered(true);
-          // Silently pre-fetch next page in PDF.js cache so page turning feels instant
-          if (currentPage < pdfDoc.numPages) {
-            prewarmTimer = setTimeout(() => {
-              if (cancelled) return;
-              pdfDoc.getPage(currentPage + 1).then((nextPage) => {
-                if (cancelled || !prewarmCanvasRef.current) return;
-                const vp = nextPage.getViewport({ scale: 0.5 });
-                prewarmCanvasRef.current.width = Math.floor(vp.width);
-                prewarmCanvasRef.current.height = Math.floor(vp.height);
-                nextPage
-                  .render({ canvas: prewarmCanvasRef.current, viewport: vp })
-                  .promise.catch(() => {});
-              }).catch(() => {});
-            }, 140);
-          }
+          // Silently pre-extract text & warm next page metadata during idle time
+          idleTimer = setTimeout(() => {
+            if (cancelled) return;
+            if (!pageTextCacheRef.current.has(currentPage)) {
+              page
+                .getTextContent()
+                .then((tc) => {
+                  const text = tc.items
+                    .map((it) => ('str' in it ? it.str : ''))
+                    .join(' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  pageTextCacheRef.current.set(currentPage, text);
+                })
+                .catch(() => {});
+            }
+            if (currentPage < pdfDoc.numPages) {
+              pdfDoc.getPage(currentPage + 1).catch(() => {});
+            }
+          }, 220);
         }
       } catch {
         // Ignore cancelled renders on rapid page turn
@@ -342,7 +383,7 @@ export default function ScrollBookReader({
 
     return () => {
       cancelled = true;
-      if (prewarmTimer) clearTimeout(prewarmTimer);
+      if (idleTimer) clearTimeout(idleTimer);
       try {
         renderTask?.cancel();
       } catch {
@@ -351,11 +392,24 @@ export default function ScrollBookReader({
     };
   }, [pdfDoc, currentPage, zoom, focusMode, viewportEpoch]);
 
+  const stopSpeech = useCallback(() => {
+    ttsActiveRef.current = false;
+    setSpeaking(false);
+    setAmbientMusicDucked(false);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
   const goToPage = useCallback(
     (targetPage: number) => {
       if (!numPages) return;
       const clamped = Math.max(1, Math.min(numPages, targetPage));
       if (clamped === currentPage) return;
+
+      if (ttsActiveRef.current) {
+        stopSpeech();
+      }
 
       const dir: 'next' | 'prev' = clamped > currentPage ? 'next' : 'prev';
       setTurnAnim({ key: Date.now(), dir });
@@ -365,10 +419,95 @@ export default function ScrollBookReader({
       setCurrentPage(clamped);
       setDragOffsetX(0);
     },
-    [numPages, currentPage, soundEnabled]
+    [numPages, currentPage, soundEnabled, stopSpeech]
   );
 
-  // Touch swipe handlers for silky Android & iOS Right-to-Left page turning + 3-finger screenshot shield
+  // Toggle continuous ambient reading music
+  const toggleMusic = useCallback(() => {
+    unlockAudio();
+    if (musicEnabled) {
+      stopAmbientMusic();
+      setMusicEnabled(false);
+    } else {
+      startAmbientMusic(ttsActiveRef.current);
+      setMusicEnabled(true);
+    }
+  }, [musicEnabled]);
+
+  // Zero-lag chunked Talk-to-Speech (reads cached text sentence-by-sentence so Android TTS never stalls)
+  const toggleSpeakPage = useCallback(async () => {
+    unlockAudio();
+    setTtsNotice(null);
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setTtsNotice('Talk-to-Speech is not supported on this browser.');
+      return;
+    }
+
+    if (speaking || ttsActiveRef.current) {
+      stopSpeech();
+      return;
+    }
+
+    if (!pdfDoc) return;
+
+    let text = pageTextCacheRef.current.get(currentPage);
+    if (text === undefined) {
+      try {
+        const page = await pdfDoc.getPage(currentPage);
+        const tc = await page.getTextContent();
+        text = tc.items
+          .map((it) => ('str' in it ? it.str : ''))
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        pageTextCacheRef.current.set(currentPage, text);
+      } catch {
+        text = '';
+      }
+    }
+
+    if (!text) {
+      setTtsNotice('This scanned page has no text layer for Talk-to-Speech.');
+      setTimeout(() => setTtsNotice(null), 3500);
+      return;
+    }
+
+    const chunks = splitIntoShortSentences(text);
+    if (chunks.length === 0) return;
+
+    window.speechSynthesis.cancel();
+    ttsActiveRef.current = true;
+    setSpeaking(true);
+    setAmbientMusicDucked(true);
+
+    const hasDevanagari = /[\u0900-\u097F]/.test(text);
+    const lang = hasDevanagari ? 'hi-IN' : 'en-US';
+    let idx = 0;
+
+    const speakNext = () => {
+      if (!ttsActiveRef.current || idx >= chunks.length) {
+        ttsActiveRef.current = false;
+        setSpeaking(false);
+        setAmbientMusicDucked(false);
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(chunks[idx++]);
+      utter.lang = lang;
+      utter.rate = 0.98;
+      utter.onend = () => {
+        if (ttsActiveRef.current) speakNext();
+      };
+      utter.onerror = () => {
+        ttsActiveRef.current = false;
+        setSpeaking(false);
+        setAmbientMusicDucked(false);
+      };
+      window.speechSynthesis.speak(utter);
+    };
+
+    speakNext();
+  }, [pdfDoc, currentPage, speaking, stopSpeech]);
+
   const handleTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
       unlockAudio();
@@ -421,7 +560,6 @@ export default function ScrollBookReader({
       touchStartRef.current = null;
       setDragOffsetX(0);
 
-      // Right-to-Left swipe (finger moves left: dx < -38) -> Next Page!
       if (dx < -38) {
         goToPage(currentPage + 1);
       } else if (dx > 38) {
@@ -447,7 +585,7 @@ export default function ScrollBookReader({
       if (Math.abs(primaryDelta) < 12) return;
 
       const now = Date.now();
-      if (now - wheelLockRef.current < 290) return;
+      if (now - wheelLockRef.current < 280) return;
       wheelLockRef.current = now;
 
       if (primaryDelta > 0) {
@@ -459,7 +597,6 @@ export default function ScrollBookReader({
     [zoom, currentPage, goToPage]
   );
 
-  // Keyboard navigation: ArrowLeft advances forward (Right-to-Left book!), F toggles Focus Mode
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       unlockAudio();
@@ -480,39 +617,6 @@ export default function ScrollBookReader({
     return () => window.removeEventListener('keydown', onKey);
   }, [currentPage, goToPage, focusMode, showAbout]);
 
-  const toggleSpeakPage = useCallback(async () => {
-    unlockAudio();
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-    if (!pdfDoc) return;
-    try {
-      const page = await pdfDoc.getPage(currentPage);
-      const textContent = await page.getTextContent();
-      const text = textContent.items
-        .map((it) => ('str' in it ? it.str : ''))
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!text) return;
-
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text.slice(0, 2200));
-      const hasDevanagari = /[\u0900-\u097F]/.test(text);
-      utter.lang = hasDevanagari ? 'hi-IN' : 'en-US';
-      utter.rate = 0.96;
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => setSpeaking(false);
-      setSpeaking(true);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setSpeaking(false);
-    }
-  }, [pdfDoc, currentPage, speaking]);
-
   const progressPct =
     numPages > 0 ? Math.min(100, Math.round((currentPage / numPages) * 100)) : 0;
 
@@ -528,9 +632,7 @@ export default function ScrollBookReader({
     >
       <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
 
-      {/* Hidden pre-render canvas for instant next-page flip */}
-      <canvas ref={prewarmCanvasRef} className="hidden" aria-hidden="true" />
-
+      {/* Opening-only 3D book animation (never on exiting) */}
       {showOpeningAnim && (
         <BookOpenAnimation
           bookId={book.id}
@@ -641,13 +743,17 @@ export default function ScrollBookReader({
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 href="/"
+                onClick={() => {
+                  stopSpeech();
+                  stopAmbientMusic();
+                }}
                 className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/20 bg-black/45 px-2.5 py-1.5 text-xs font-medium text-amber-100 hover:border-amber-300/45"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span className="hidden xs:inline">Library</span>
               </Link>
               <div className="min-w-0">
-                <h1 className="truncate max-w-[155px] sm:max-w-sm md:max-w-md font-serif text-sm sm:text-lg font-bold text-amber-50">
+                <h1 className="truncate max-w-[140px] sm:max-w-sm md:max-w-md font-serif text-sm sm:text-lg font-bold text-amber-50">
                   {book.title}
                 </h1>
                 <p className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300/75">
@@ -672,16 +778,34 @@ export default function ScrollBookReader({
                 className={`inline-flex items-center gap-1 rounded-full border ${bookTheme.panelBorder} ${bookTheme.badgeBg} px-2.5 py-1.5 text-xs font-medium ${bookTheme.badgeText} hover:brightness-110`}
               >
                 <Info className="h-3.5 w-3.5" />
-                <span>About</span>
+                <span className="hidden xs:inline">About</span>
               </button>
 
+              {/* Continuous Ambient Reading Music Toggle */}
+              <button
+                type="button"
+                onClick={toggleMusic}
+                title={musicEnabled ? 'Stop reading music' : 'Play continuous reading music'}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
+                  musicEnabled
+                    ? 'border-amber-400 bg-amber-400 text-stone-950 shadow-sm'
+                    : 'border-amber-200/15 bg-black/45 text-amber-100 hover:border-amber-300/40'
+                }`}
+              >
+                <Music className="h-3.5 w-3.5" />
+                <span className="hidden md:inline">
+                  {musicEnabled ? 'Music ON' : 'Music'}
+                </span>
+              </button>
+
+              {/* Page-Turn Sound Toggle */}
               <button
                 type="button"
                 onClick={() => {
                   unlockAudio();
                   setSoundEnabled((s) => !s);
                 }}
-                title={soundEnabled ? 'Mute sound' : 'Enable sound'}
+                title={soundEnabled ? 'Mute page sound' : 'Enable page sound'}
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs transition ${
                   soundEnabled
                     ? 'border-amber-300/35 bg-amber-500/15 text-amber-200'
@@ -695,23 +819,24 @@ export default function ScrollBookReader({
                 )}
               </button>
 
+              {/* Fast Talk-to-Speech Button */}
               <button
                 type="button"
                 onClick={toggleSpeakPage}
-                title="Read current page aloud"
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs transition ${
+                title="Listen to this page (Talk-to-Speech)"
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
                   speaking
-                    ? 'border-amber-400 bg-amber-400 text-stone-950'
-                    : 'border-amber-200/15 bg-black/45 text-amber-100'
+                    ? 'border-emerald-400 bg-emerald-400 text-stone-950'
+                    : 'border-amber-200/15 bg-black/45 text-amber-100 hover:border-amber-300/40'
                 }`}
               >
                 <Speech className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">
-                  {speaking ? 'Stop' : 'Voice'}
+                <span className="hidden sm:inline">
+                  {speaking ? 'Stop' : 'Listen'}
                 </span>
               </button>
 
-              <div className="hidden sm:flex items-center rounded-full border border-amber-200/15 bg-black/50 p-0.5">
+              <div className="hidden md:flex items-center rounded-full border border-amber-200/15 bg-black/50 p-0.5">
                 <button
                   type="button"
                   onClick={() => setTheme('ivory')}
@@ -753,23 +878,10 @@ export default function ScrollBookReader({
                 type="button"
                 onClick={() => setFocusMode(true)}
                 style={{ backgroundColor: bookTheme.accentHex }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-950 shadow-md hover:brightness-110"
+                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-950 shadow-md hover:brightness-110"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Focus Zoom</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  unlockAudio();
-                  playBookOpenSound();
-                  setShowOpeningAnim(true);
-                }}
-                title="Replay 3D Book Opening"
-                className="hidden sm:inline-flex items-center gap-1 rounded-full border border-amber-200/20 bg-black/45 px-2.5 py-1.5 text-xs text-amber-100 hover:border-amber-300/45"
-              >
-                <RotateCcw className="h-3.5 w-3.5 text-amber-300" />
               </button>
             </div>
           </div>
@@ -784,6 +896,12 @@ export default function ScrollBookReader({
             />
           </div>
         </header>
+      )}
+
+      {ttsNotice && (
+        <div className="fixed top-16 left-1/2 z-40 -translate-x-1/2 rounded-full border border-amber-300/35 bg-[#1a110a]/95 px-4 py-2 text-xs text-amber-100 shadow-xl">
+          {ttsNotice}
+        </div>
       )}
 
       {/* Main RTL Book Stage */}
@@ -816,7 +934,14 @@ export default function ScrollBookReader({
             </div>
           </div>
         ) : !pdfDoc ? (
-          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/90 p-6 sm:p-10">
+          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/92 p-6 sm:p-8 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`}
+              alt={book.title}
+              referrerPolicy="no-referrer"
+              className="mx-auto mb-3 h-32 w-24 rounded-xl border border-amber-200/20 object-cover shadow-xl"
+            />
             <BookLoader
               title={book.title}
               subtitle={`Loading in ${bookTheme.name} theme...`}
@@ -831,14 +956,12 @@ export default function ScrollBookReader({
               </div>
             )}
 
-            {/* Interactive Swipe & 3D Page-Turn Stage */}
             <div
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
               className="relative flex w-full items-center justify-center touch-pan-y"
             >
-              {/* Left Arrow (Advances forward in Right-to-Left book!) */}
               {currentPage < numPages && (
                 <button
                   type="button"
@@ -853,7 +976,6 @@ export default function ScrollBookReader({
                 </button>
               )}
 
-              {/* Right Arrow (Turns back in Right-to-Left book) */}
               {currentPage > 1 && (
                 <button
                   type="button"
@@ -868,7 +990,6 @@ export default function ScrollBookReader({
                 </button>
               )}
 
-              {/* Book Frame */}
               <div
                 style={{
                   transform:
@@ -880,7 +1001,6 @@ export default function ScrollBookReader({
                   zoom > 1.05 ? 'overflow-auto max-h-[78dvh]' : 'overflow-hidden'
                 }`}
               >
-                {/* Full-page 3D Page-Turn Leaf Overlay */}
                 {turnAnim && (
                   <div
                     key={turnAnim.key}
@@ -910,13 +1030,11 @@ export default function ScrollBookReader({
                     className="block rounded-lg transition-[filter] duration-300"
                   />
 
-                  {/* Subtle physical page spine shadow */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/25 to-transparent"
                   />
 
-                  {/* Tiled Diagonal Anti-Screenshot Watermark */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-16 overflow-hidden opacity-[0.06]"
@@ -932,9 +1050,9 @@ export default function ScrollBookReader({
               </div>
             </div>
 
-            {/* Bottom Controls Pill (Focus Zoom + Theme + Page) */}
+            {/* Bottom Controls Pill (Focus Zoom + Music + TTS + Page) */}
             <div
-              className={`mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 rounded-full border border-amber-200/20 bg-[#120b07]/92 px-3 py-1.5 shadow-2xl ${
+              className={`mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-amber-200/20 bg-[#120b07]/92 px-3 py-1.5 shadow-2xl ${
                 focusMode ? 'sticky bottom-3 z-30' : ''
               }`}
             >
@@ -949,7 +1067,7 @@ export default function ScrollBookReader({
                 <ZoomOut className="h-4 w-4" />
               </button>
 
-              <span className="min-w-[44px] text-center text-xs font-semibold text-amber-100">
+              <span className="min-w-[42px] text-center text-xs font-semibold text-amber-100">
                 {Math.round(zoom * 100)}%
               </span>
 
@@ -985,6 +1103,26 @@ export default function ScrollBookReader({
                   <span className="h-4 w-px bg-amber-200/15" />
                   <button
                     type="button"
+                    onClick={toggleMusic}
+                    className={`rounded-full p-1.5 ${
+                      musicEnabled ? 'bg-amber-400 text-stone-950' : 'text-amber-200'
+                    }`}
+                    title="Toggle reading music"
+                  >
+                    <Music className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleSpeakPage}
+                    className={`rounded-full p-1.5 ${
+                      speaking ? 'bg-emerald-400 text-stone-950' : 'text-amber-200'
+                    }`}
+                    title="Talk-to-Speech"
+                  >
+                    <Speech className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() =>
                       setTheme((t) =>
                         t === 'sepia'
@@ -997,18 +1135,6 @@ export default function ScrollBookReader({
                     className="rounded-full border border-amber-200/20 px-2.5 py-1 text-[11px] text-amber-100"
                   >
                     {theme}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSoundEnabled((s) => !s)}
-                    className="rounded-full p-1.5 text-amber-200"
-                    title="Toggle page sound"
-                  >
-                    {soundEnabled ? (
-                      <Volume2 className="h-3.5 w-3.5" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" />
-                    )}
                   </button>
                   <button
                     type="button"

@@ -14,6 +14,7 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Info,
+  Music,
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
@@ -28,23 +29,27 @@ interface BookCatalogProps {
   categories: { name: string; count: number }[];
 }
 
-const INITIAL_BATCH = 18;
-const BATCH_INCREMENT = 24;
+const INITIAL_BATCH = 12;
+const BATCH_INCREMENT = 18;
 
 function BookCoverCard({
   book,
   onOpen,
   onAbout,
   compact = false,
+  dayMode = false,
+  priority = false,
 }: {
   book: Book;
   onOpen: (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => void;
   onAbout: (e: React.MouseEvent<HTMLButtonElement>, book: Book) => void;
   compact?: boolean;
+  dayMode?: boolean;
+  priority?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
-    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w360`
+    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`
   );
   const theme = getBookTheme(book);
 
@@ -52,17 +57,20 @@ function BookCoverCard({
     <Link
       href={`/books/${book.slug}`}
       onClick={(e) => onOpen(e, book)}
-      className={`book-card-perf group relative flex flex-col overflow-hidden rounded-xl border border-amber-200/15 bg-[#150e0a]/92 p-2 shadow-lg shadow-black/50 transition-transform duration-200 active:scale-[0.98] hover:-translate-y-1 hover:border-amber-400/55 ${
-        compact ? 'w-36 sm:w-44 shrink-0' : 'w-full'
-      }`}
+      className={`book-card-perf group relative flex flex-col overflow-hidden rounded-xl border p-2 shadow-lg transition-transform duration-200 active:scale-[0.98] hover:-translate-y-1 ${
+        dayMode
+          ? 'border-amber-900/15 bg-[#fffaf0]/95 text-[#22150c] shadow-amber-950/10 hover:border-amber-600/50'
+          : 'border-amber-200/15 bg-[#150e0a]/92 text-amber-50 shadow-black/50 hover:border-amber-400/55'
+      } ${compact ? 'w-36 sm:w-44 shrink-0' : 'w-full'}`}
     >
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-amber-200/10 bg-[#1a110b]">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-amber-900/15 bg-[#1a110b]">
         {!loaded && <div className="bookish-shimmer absolute inset-0" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imgSrc}
           alt={book.title}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -85,7 +93,6 @@ function BookCoverCard({
           className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/55 to-transparent"
         />
 
-        {/* Per-book theme accent bar at bottom of cover */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-1"
@@ -113,10 +120,20 @@ function BookCoverCard({
       </div>
 
       <div className="mt-2 flex flex-1 flex-col justify-between px-0.5 pb-0.5">
-        <h3 className="line-clamp-2 font-serif text-[13px] sm:text-sm font-semibold leading-snug text-amber-50 group-hover:text-amber-200">
+        <h3
+          className={`line-clamp-2 font-serif text-[13px] sm:text-sm font-semibold leading-snug ${
+            dayMode
+              ? 'text-[#22150c] group-hover:text-amber-800'
+              : 'text-amber-50 group-hover:text-amber-200'
+          }`}
+        >
           {book.title}
         </h3>
-        <span className="mt-1 text-[10px] tracking-wide text-amber-300/70">
+        <span
+          className={`mt-1 text-[10px] tracking-wide ${
+            dayMode ? 'text-amber-900/75' : 'text-amber-300/70'
+          }`}
+        >
           {theme.name} • {book.language}
         </span>
       </div>
@@ -129,11 +146,20 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [readMode, setReadMode] = useState(false);
+  const [dayMode, setDayMode] = useState(false);
   const [openingBook, setOpeningBook] = useState<Book | null>(null);
   const [aboutBook, setAboutBook] = useState<Book | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  // Pre-warm pdfjs-dist chunk lazily after initial mount so opening any book is instant
+  useEffect(() => {
+    const t = setTimeout(() => {
+      import('pdfjs-dist').catch(() => {});
+    }, 800);
+    return () => clearTimeout(t);
+  }, []);
 
   const featuredBooks = useMemo(() => {
     const picks = books.filter((b) =>
@@ -141,7 +167,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         b.title
       )
     );
-    return (picks.length >= 8 ? picks : books).slice(0, 10);
+    return (picks.length >= 8 ? picks : books).slice(0, 8);
   }, [books]);
 
   const filteredBooks = useMemo(() => {
@@ -210,7 +236,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       unlockAudio();
       setShowSuggestions(false);
       setAboutBook(null);
-      // Pre-warm Next.js route & read session token in background during 3D opening animation
       router.prefetch(`/books/${book.slug}`);
       fetch(`/api/read/${encodeURIComponent(book.id)}`, {
         method: 'POST',
@@ -238,8 +263,12 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
 
   return (
-    <>
-      <LibraryScene dimmed={readMode} />
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-300 ${
+        dayMode ? 'text-[#22150c]' : 'text-amber-50'
+      }`}
+    >
+      <LibraryScene dimmed={readMode} dayMode={dayMode} />
 
       {openingBook && (
         <BookOpenAnimation
@@ -259,7 +288,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ background: aboutTheme.bgGradient }}
-            className={`w-full max-w-lg rounded-3xl border ${aboutTheme.panelBorder} p-6 shadow-2xl`}
+            className={`w-full max-w-lg rounded-3xl border ${aboutTheme.panelBorder} p-6 text-amber-50 shadow-2xl`}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -329,7 +358,9 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       <Navbar
         totalBooks={books.length}
         readMode={readMode}
+        dayMode={dayMode}
         onToggleReadMode={() => setReadMode((v) => !v)}
+        onToggleDayMode={() => setDayMode((v) => !v)}
       />
 
       <main className="relative z-10 flex-1">
@@ -338,27 +369,43 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           id="search-books"
           className="mx-auto max-w-7xl px-3 pt-5 pb-5 sm:px-6 sm:pt-8 lg:px-8"
         >
-          <div className="mx-auto max-w-4xl rounded-2xl sm:rounded-3xl border border-amber-300/20 bg-[#120b08]/82 p-5 sm:p-8 shadow-2xl shadow-black/70 backdrop-blur-md">
+          <div
+            className={`mx-auto max-w-4xl rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-2xl backdrop-blur-md transition-colors duration-300 ${
+              dayMode
+                ? 'border-amber-900/15 bg-[#fffaf0]/92 text-[#22150c] shadow-amber-950/15'
+                : 'border-amber-300/20 bg-[#120b08]/84 text-amber-50 shadow-black/70'
+            }`}
+          >
             <div className="flex flex-col items-center text-center">
-              <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-amber-200 uppercase">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              <div
+                className={`mb-2.5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.14em] uppercase ${
+                  dayMode
+                    ? 'border-amber-700/25 bg-amber-100 text-amber-900'
+                    : 'border-amber-400/30 bg-amber-500/15 text-amber-200'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                 Sajal Srivastava&apos;s Classic Digital Library
               </div>
 
-              <h1 className="font-serif text-3xl font-bold tracking-tight text-amber-50 sm:text-5xl lg:text-[3.3rem] lg:leading-[1.08]">
+              <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.3rem] lg:leading-[1.08]">
                 Read Timeless Books in 3D
               </h1>
 
-              <p className="mt-2.5 max-w-2xl text-xs leading-relaxed text-amber-100/80 sm:text-sm md:text-base">
+              <p
+                className={`mt-2.5 max-w-2xl text-xs leading-relaxed sm:text-sm md:text-base ${
+                  dayMode ? 'text-[#5a3d27]' : 'text-amber-100/80'
+                }`}
+              >
                 Kindle-inspired serverless reading room with {books.length} books,
-                right-to-left page turning, realistic paper audio, Focus Zoom,
-                and unique themes for every book.
+                right-to-left page turning, continuous reading music, fast
+                Talk-to-Speech, and Focus Zoom.
               </p>
 
               {/* Search Bar */}
               <div className="relative mt-5 w-full max-w-2xl text-left">
                 <div className="relative flex items-center">
-                  <Search className="pointer-events-none absolute left-4 h-4 w-4 sm:h-5 sm:w-5 text-amber-300" />
+                  <Search className="pointer-events-none absolute left-4 h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
                   <input
                     type="search"
                     value={query}
@@ -370,14 +417,18 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                     }}
                     placeholder="Search any book by name, topic, or हिंदी / English title..."
                     aria-label="Search books"
-                    className="w-full rounded-xl sm:rounded-2xl border border-amber-300/30 bg-black/65 py-3.5 pr-11 pl-11 sm:pl-12 text-sm text-amber-50 placeholder:text-amber-200/45 shadow-inner focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
+                    className={`w-full rounded-xl sm:rounded-2xl border py-3.5 pr-11 pl-11 sm:pl-12 text-sm shadow-inner focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/25 ${
+                      dayMode
+                        ? 'border-amber-900/20 bg-white text-[#22150c] placeholder:text-amber-900/45'
+                        : 'border-amber-300/30 bg-black/65 text-amber-50 placeholder:text-amber-200/45'
+                    }`}
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery('')}
                       aria-label="Clear search"
-                      className="absolute right-3 rounded-full p-1.5 text-amber-200/75 hover:bg-amber-500/20 hover:text-amber-50"
+                      className="absolute right-3 rounded-full p-1.5 text-amber-500 hover:bg-amber-500/20"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -385,22 +436,28 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 </div>
 
                 {showSuggestions && quickSuggestions.length > 0 && (
-                  <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-amber-300/25 bg-[#150e09]/98 shadow-2xl">
-                    <div className="border-b border-amber-200/10 px-4 py-2 text-[11px] font-medium tracking-wider text-amber-300/80 uppercase">
+                  <div
+                    className={`absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border shadow-2xl ${
+                      dayMode
+                        ? 'border-amber-900/20 bg-[#fffaf0] text-[#22150c]'
+                        : 'border-amber-300/25 bg-[#150e09]/98 text-amber-50'
+                    }`}
+                  >
+                    <div className="border-b border-amber-500/15 px-4 py-2 text-[11px] font-medium tracking-wider text-amber-600 uppercase">
                       Instant Matches ({filteredBooks.length})
                     </div>
-                    <ul className="divide-y divide-amber-200/10">
+                    <ul className="divide-y divide-amber-500/10">
                       {quickSuggestions.map((item) => (
                         <li key={item.id}>
                           <Link
                             href={`/books/${item.slug}`}
                             onClick={(e) => handleOpenBook(e, item)}
-                            className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-amber-50 hover:bg-amber-500/15"
+                            className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-amber-500/15"
                           >
                             <span className="truncate font-serif font-medium">
                               {item.title}
                             </span>
-                            <span className="shrink-0 text-[11px] text-amber-300/85">
+                            <span className="shrink-0 text-[11px] text-amber-600 dark:text-amber-300">
                               {item.category} →
                             </span>
                           </Link>
@@ -411,56 +468,73 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs text-amber-200/85">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1">
-                  <BookOpen className="h-3.5 w-3.5 text-amber-300" />
-                  Right-to-Left Pages
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1">
-                  <Volume2 className="h-3.5 w-3.5 text-amber-300" />
-                  Book Open &amp; Page Audio
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1">
-                  <Eye className="h-3.5 w-3.5 text-amber-300" />
-                  Focus Zoom Mode
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1">
-                  <Lock className="h-3.5 w-3.5 text-amber-300" />
-                  Protected Reader
-                </span>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs">
+                {[
+                  { icon: BookOpen, label: 'Right-to-Left Pages' },
+                  { icon: Music, label: 'Ambient Reading Music' },
+                  { icon: Volume2, label: 'Talk-to-Speech' },
+                  { icon: Eye, label: 'Focus Zoom Mode' },
+                  { icon: Lock, label: 'Protected Reader' },
+                ].map(({ icon: Icon, label }) => (
+                  <span
+                    key={label}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${
+                      dayMode
+                        ? 'border-amber-900/15 bg-amber-100/75 text-[#3b2514]'
+                        : 'border-amber-200/15 bg-black/45 text-amber-200/90'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 text-amber-500" />
+                    {label}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Contact & Request Book Section placed at the TOP of the main page */}
-        <RequestBookSection />
+        {/* Top Contact & Request Book Section */}
+        <RequestBookSection dayMode={dayMode} />
 
         {/* Featured Curated Shelf */}
         {selectedCategory === 'All' && !query.trim() && (
           <section className="mx-auto max-w-7xl px-3 pb-8 sm:px-6 lg:px-8">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-50">
+                <h2
+                  className={`font-serif text-xl sm:text-2xl font-bold ${
+                    dayMode ? 'text-[#23150c] drop-shadow-sm' : 'text-amber-50'
+                  }`}
+                >
                   Kindle Curated Shelf
                 </h2>
-                <p className="text-xs text-amber-200/70">
-                  Tap any cover to open with 3D animation, or tap (i) for its About &amp; Theme
+                <p
+                  className={`text-xs ${
+                    dayMode ? 'text-[#4c321e]' : 'text-amber-200/75'
+                  }`}
+                >
+                  Tap any cover to open fast, or tap (i) for its About &amp; Theme
                 </p>
               </div>
-              <span className="hidden sm:inline-flex items-center gap-1 text-xs text-amber-300/85">
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 text-xs ${
+                  dayMode ? 'text-amber-900' : 'text-amber-300/85'
+                }`}
+              >
                 Swipe shelf <ChevronRight className="h-3.5 w-3.5" />
               </span>
             </div>
 
             <div className="bookish-no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto pb-2">
-              {featuredBooks.map((book) => (
+              {featuredBooks.map((book, idx) => (
                 <BookCoverCard
                   key={`feat-${book.id}`}
                   book={book}
                   onOpen={handleOpenBook}
                   onAbout={handleAboutBook}
                   compact
+                  dayMode={dayMode}
+                  priority={idx < 4}
                 />
               ))}
             </div>
@@ -470,7 +544,11 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         {/* Category Filter Bar */}
         <section className="mx-auto max-w-7xl px-3 pb-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 overflow-x-auto bookish-no-scrollbar pb-1">
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-300/85 pr-1">
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 text-xs font-semibold pr-1 ${
+                dayMode ? 'text-[#2c1a0e]' : 'text-amber-300/85'
+              }`}
+            >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Shelves:
             </span>
@@ -479,8 +557,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
               onClick={() => setSelectedCategory('All')}
               className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 selectedCategory === 'All'
-                  ? 'border-amber-400 bg-amber-400 text-stone-950 shadow-md'
-                  : 'border-amber-200/15 bg-[#140d09]/85 text-amber-100/90 hover:border-amber-300/40'
+                  ? 'border-amber-500 bg-amber-400 text-stone-950 shadow-md'
+                  : dayMode
+                    ? 'border-amber-900/20 bg-[#fffaf0]/90 text-[#2c1a0e] hover:bg-amber-100'
+                    : 'border-amber-200/15 bg-[#140d09]/85 text-amber-100/90 hover:border-amber-300/40'
               }`}
             >
               All ({books.length})
@@ -492,8 +572,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 onClick={() => setSelectedCategory(cat.name)}
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                   selectedCategory === cat.name
-                    ? 'border-amber-400 bg-amber-400 text-stone-950 shadow-md'
-                    : 'border-amber-200/15 bg-[#140d09]/85 text-amber-100/90 hover:border-amber-300/40'
+                    ? 'border-amber-500 bg-amber-400 text-stone-950 shadow-md'
+                    : dayMode
+                      ? 'border-amber-900/20 bg-[#fffaf0]/90 text-[#2c1a0e] hover:bg-amber-100'
+                      : 'border-amber-200/15 bg-[#140d09]/85 text-amber-100/90 hover:border-amber-300/40'
                 }`}
               >
                 {cat.name} ({cat.count})
@@ -504,19 +586,25 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
 
         {/* All Books Grid */}
         <section className="mx-auto max-w-7xl px-3 pb-16 sm:px-6 lg:px-8">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/80">
+          <div
+            className={`mb-4 flex flex-wrap items-center justify-between gap-2 text-xs ${
+              dayMode ? 'text-[#3b2514] font-medium' : 'text-amber-200/80'
+            }`}
+          >
             <span>
-              Showing{' '}
-              <strong className="text-amber-100">{displayedBooks.length}</strong>{' '}
-              of <strong className="text-amber-100">{filteredBooks.length}</strong>{' '}
-              volumes
+              Showing <strong>{displayedBooks.length}</strong> of{' '}
+              <strong>{filteredBooks.length}</strong> volumes
               {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}
             </span>
             {displayedBooks.length < filteredBooks.length && (
               <button
                 type="button"
                 onClick={() => setVisibleCount(filteredBooks.length)}
-                className="rounded-full border border-amber-300/30 bg-amber-500/15 px-3 py-1 text-[11px] font-medium text-amber-100 hover:bg-amber-500/25"
+                className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  dayMode
+                    ? 'border-amber-800/30 bg-[#fffaf0] text-amber-900 hover:bg-amber-100'
+                    : 'border-amber-300/30 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                }`}
               >
                 Show All {filteredBooks.length} Books
               </button>
@@ -524,11 +612,17 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           </div>
 
           {filteredBooks.length === 0 ? (
-            <div className="rounded-2xl border border-amber-200/15 bg-[#120c08]/90 p-10 text-center">
-              <p className="font-serif text-2xl text-amber-100">
+            <div
+              className={`rounded-2xl border p-10 text-center ${
+                dayMode
+                  ? 'border-amber-900/15 bg-[#fffaf0]/95 text-[#22150c]'
+                  : 'border-amber-200/15 bg-[#120c08]/90 text-amber-50'
+              }`}
+            >
+              <p className="font-serif text-2xl">
                 No matching books found on the shelves
               </p>
-              <p className="mt-2 text-sm text-amber-200/75">
+              <p className="mt-2 text-sm opacity-75">
                 Request this book in the contact form above or call 8808987671.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -538,7 +632,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                     setQuery('');
                     setSelectedCategory('All');
                   }}
-                  className="rounded-full border border-amber-300/30 px-4 py-2 text-xs font-medium text-amber-100 hover:bg-amber-500/20"
+                  className="rounded-full border border-amber-500/35 px-4 py-2 text-xs font-medium hover:bg-amber-500/20"
                 >
                   Reset Filters
                 </button>
@@ -553,12 +647,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {displayedBooks.map((book) => (
+                {displayedBooks.map((book, idx) => (
                   <BookCoverCard
                     key={book.id}
                     book={book}
                     onOpen={handleOpenBook}
                     onAbout={handleAboutBook}
+                    dayMode={dayMode}
+                    priority={idx < 6}
                   />
                 ))}
               </div>
@@ -575,7 +671,11 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                         Math.min(filteredBooks.length, c + BATCH_INCREMENT)
                       )
                     }
-                    className="rounded-full border border-amber-300/30 bg-[#160e09]/92 px-6 py-2.5 text-xs font-medium text-amber-100 hover:bg-amber-500/20"
+                    className={`rounded-full border px-6 py-2.5 text-xs font-semibold transition ${
+                      dayMode
+                        ? 'border-amber-900/25 bg-[#fffaf0]/95 text-[#2a1a0f] hover:bg-amber-100'
+                        : 'border-amber-300/30 bg-[#160e09]/92 text-amber-100 hover:bg-amber-500/20'
+                    }`}
                   >
                     Load More Books ({filteredBooks.length - displayedBooks.length}{' '}
                     remaining)
@@ -587,16 +687,21 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-amber-200/10 bg-[#0d0805]/92 py-6 px-4 text-center text-xs text-amber-200/70">
+      <footer
+        className={`relative z-10 border-t py-6 px-4 text-center text-xs ${
+          dayMode
+            ? 'border-amber-900/15 bg-[#f7eedc]/95 text-[#4e3420]'
+            : 'border-amber-200/10 bg-[#0d0805]/92 text-amber-200/70'
+        }`}
+      >
         <p>
-          BOOKISH • Owner: <strong className="text-amber-100">Sajal Srivastava</strong> •
-          Contact:{' '}
-          <a href="tel:8808987671" className="text-amber-300 hover:underline">
+          BOOKISH • Owner: <strong>Sajal Srivastava</strong> • Contact:{' '}
+          <a href="tel:8808987671" className="text-amber-500 font-semibold hover:underline">
             8808987671
           </a>{' '}
           • Built with Next.js &amp; Three.js
         </p>
       </footer>
-    </>
+    </div>
   );
 }
