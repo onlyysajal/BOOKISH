@@ -37,6 +37,7 @@ import {
 } from '@/lib/page-sound';
 import {
   cleanPdfTextForSpeech,
+  extractAccuratePageText,
   pickClearVoice,
   splitIntoClearSentences,
 } from '@/lib/tts-helper';
@@ -73,6 +74,8 @@ export default function ScrollBookReader({
   // Talk-to-Speech state
   const [speaking, setSpeaking] = useState(false);
   const [speechRate, setSpeechRate] = useState(0.92);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState<string>('');
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [currentSpokenLine, setCurrentSpokenLine] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
 
@@ -101,6 +104,7 @@ export default function ScrollBookReader({
     new Map()
   );
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const startSpeakingPageRef = useRef<((pageNum: number) => Promise<void>) | null>(null);
   const ttsActiveRef = useRef(false);
   const wheelLockRef = useRef(0);
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -121,7 +125,9 @@ export default function ScrollBookReader({
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const loadVoices = () => {
-      voicesRef.current = window.speechSynthesis.getVoices();
+      const list = window.speechSynthesis.getVoices();
+      voicesRef.current = list;
+      setAvailableVoices(list);
     };
     loadVoices();
     window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
@@ -385,16 +391,17 @@ export default function ScrollBookReader({
         }
         setHasFirstPaint(true);
 
-        // Pre-extract clean text for Talk-to-Speech & warm next page metadata
+        // Pre-extract clean geometry-aware text for Talk-to-Speech & warm next page metadata
         idleTimer = setTimeout(() => {
           if (cancelled) return;
           if (!pageTextCacheRef.current.has(currentPage)) {
             page
               .getTextContent()
               .then((tc) => {
-                const raw = tc.items
-                  .map((it) => ('str' in it ? it.str : ''))
-                  .join(' ');
+                const raw = extractAccuratePageText(
+                  tc.items as Parameters<typeof extractAccuratePageText>[0],
+                  baseViewport.height
+                );
                 pageTextCacheRef.current.set(
                   currentPage,
                   cleanPdfTextForSpeech(raw)
@@ -405,7 +412,7 @@ export default function ScrollBookReader({
           if (currentPage < pdfDoc.numPages) {
             pdfDoc.getPage(currentPage + 1).catch(() => {});
           }
-        }, 180);
+        }, 160);
       } catch {
         // Ignore cancelled renders on fast paging
       }
@@ -469,103 +476,137 @@ export default function ScrollBookReader({
     }
   }, [musicEnabled]);
 
-  // Crystal-clear chunked Talk-to-Speech with smart voice selection + speed control
+  // Crystal-clear chunked Talk-to-Speech with smart voice selection, auto-page-turn & speed control
+  const startSpeakingPage = useCallback(
+    async (pageNum: number) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setTtsNotice('Talk-to-Speech is not supported on this browser.');
+        return;
+      }
+      if (!pdfDoc) return;
+
+      let parsed = pageTextCacheRef.current.get(pageNum);
+      if (!parsed) {
+        try {
+          const page = await pdfDoc.getPage(pageNum);
+          const vp = page.getViewport({ scale: 1 });
+          const tc = await page.getTextContent();
+          const raw = extractAccuratePageText(
+            tc.items as Parameters<typeof extractAccuratePageText>[0],
+            vp.height
+          );
+          parsed = cleanPdfTextForSpeech(raw);
+          pageTextCacheRef.current.set(pageNum, parsed);
+        } catch {
+          parsed = { text: '', isHindi: false, isLikelyLegacyFont: false };
+        }
+      }
+
+      if (!parsed.text) {
+        ttsActiveRef.current = false;
+        setSpeaking(false);
+        setCurrentSpokenLine(null);
+        setAmbientMusicDucked(false);
+        setTtsNotice('This scanned page has no text layer for Talk-to-Speech.');
+        setTimeout(() => setTtsNotice(null), 3500);
+        return;
+      }
+
+      if (parsed.isLikelyLegacyFont) {
+        ttsActiveRef.current = false;
+        setSpeaking(false);
+        setCurrentSpokenLine(null);
+        setAmbientMusicDucked(false);
+        setTtsNotice(
+          'This older PDF uses legacy non-Unicode font encoding, so voice audio cannot read its text accurately.'
+        );
+        setTimeout(() => setTtsNotice(null), 4500);
+        return;
+      }
+
+      const chunks = splitIntoClearSentences(parsed.text);
+      if (chunks.length === 0) return;
+
+      const voices =
+        voicesRef.current.length > 0
+          ? voicesRef.current
+          : window.speechSynthesis.getVoices();
+      const customVoice = selectedVoiceURI
+        ? voices.find((v) => v.voiceURI === selectedVoiceURI) || null
+        : null;
+      const chosenVoice = customVoice || pickClearVoice(voices, parsed.isHindi);
+
+      window.speechSynthesis.cancel();
+      ttsActiveRef.current = true;
+      setSpeaking(true);
+      setAmbientMusicDucked(true);
+
+      let idx = 0;
+
+      const speakNext = () => {
+        if (!ttsActiveRef.current) return;
+        if (idx >= chunks.length) {
+          // Smoothly auto-turn to the next page and continue reading!
+          if (pageNum < numPages) {
+            const nextP = pageNum + 1;
+            setTurnAnim({ key: Date.now(), dir: 'next' });
+            if (turnTimerRef.current) clearTimeout(turnTimerRef.current);
+            turnTimerRef.current = setTimeout(() => setTurnAnim(null), 400);
+            if (soundEnabled) playPageTurnSound('next');
+            setCurrentPage(nextP);
+            startSpeakingPageRef.current?.(nextP);
+          } else {
+            ttsActiveRef.current = false;
+            setSpeaking(false);
+            setCurrentSpokenLine(null);
+            setAmbientMusicDucked(false);
+          }
+          return;
+        }
+
+        const sentence = chunks[idx++];
+        setCurrentSpokenLine(sentence);
+        const utter = new SpeechSynthesisUtterance(sentence);
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+          utter.lang = chosenVoice.lang;
+        } else {
+          utter.lang = parsed.isHindi ? 'hi-IN' : 'en-IN';
+        }
+        utter.rate = speechRate;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+
+        utter.onend = () => {
+          if (ttsActiveRef.current) speakNext();
+        };
+        utter.onerror = () => {
+          ttsActiveRef.current = false;
+          setSpeaking(false);
+          setCurrentSpokenLine(null);
+          setAmbientMusicDucked(false);
+        };
+        window.speechSynthesis.speak(utter);
+      };
+
+      speakNext();
+    },
+    [pdfDoc, numPages, selectedVoiceURI, speechRate, soundEnabled]
+  );
+
+  useEffect(() => {
+    startSpeakingPageRef.current = startSpeakingPage;
+  }, [startSpeakingPage]);
+
   const toggleSpeakPage = useCallback(async () => {
     unlockAudio();
     setTtsNotice(null);
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setTtsNotice('Talk-to-Speech is not supported on this browser.');
-      return;
-    }
-
     if (speaking || ttsActiveRef.current) {
       stopSpeech();
       return;
     }
-
-    if (!pdfDoc) return;
-
-    let parsed = pageTextCacheRef.current.get(currentPage);
-    if (!parsed) {
-      try {
-        const page = await pdfDoc.getPage(currentPage);
-        const tc = await page.getTextContent();
-        const raw = tc.items
-          .map((it) => ('str' in it ? it.str : ''))
-          .join(' ');
-        parsed = cleanPdfTextForSpeech(raw);
-        pageTextCacheRef.current.set(currentPage, parsed);
-      } catch {
-        parsed = { text: '', isHindi: false, isLikelyLegacyFont: false };
-      }
-    }
-
-    if (!parsed.text) {
-      setTtsNotice('This scanned page has no text layer for Talk-to-Speech.');
-      setTimeout(() => setTtsNotice(null), 3500);
-      return;
-    }
-
-    if (parsed.isLikelyLegacyFont) {
-      setTtsNotice(
-        'This older PDF uses legacy non-Unicode font encoding, so voice audio cannot read its text accurately.'
-      );
-      setTimeout(() => setTtsNotice(null), 4500);
-      return;
-    }
-
-    const chunks = splitIntoClearSentences(parsed.text);
-    if (chunks.length === 0) return;
-
-    const voices =
-      voicesRef.current.length > 0
-        ? voicesRef.current
-        : window.speechSynthesis.getVoices();
-    const chosenVoice = pickClearVoice(voices, parsed.isHindi);
-
-    window.speechSynthesis.cancel();
-    ttsActiveRef.current = true;
-    setSpeaking(true);
-    setAmbientMusicDucked(true);
-
-    let idx = 0;
-
-    const speakNext = () => {
-      if (!ttsActiveRef.current || idx >= chunks.length) {
-        ttsActiveRef.current = false;
-        setSpeaking(false);
-        setCurrentSpokenLine(null);
-        setAmbientMusicDucked(false);
-        return;
-      }
-
-      const sentence = chunks[idx++];
-      setCurrentSpokenLine(sentence);
-      const utter = new SpeechSynthesisUtterance(sentence);
-      if (chosenVoice) {
-        utter.voice = chosenVoice;
-        utter.lang = chosenVoice.lang;
-      } else {
-        utter.lang = parsed.isHindi ? 'hi-IN' : 'en-IN';
-      }
-      utter.rate = speechRate;
-      utter.pitch = 1.0;
-      utter.volume = 1.0;
-
-      utter.onend = () => {
-        if (ttsActiveRef.current) speakNext();
-      };
-      utter.onerror = () => {
-        ttsActiveRef.current = false;
-        setSpeaking(false);
-        setCurrentSpokenLine(null);
-        setAmbientMusicDucked(false);
-      };
-      window.speechSynthesis.speak(utter);
-    };
-
-    speakNext();
-  }, [pdfDoc, currentPage, speaking, speechRate, stopSpeech]);
+    await startSpeakingPage(currentPage);
+  }, [speaking, stopSpeech, startSpeakingPage, currentPage]);
 
   const handleTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
@@ -902,6 +943,25 @@ export default function ScrollBookReader({
               >
                 {speechRate}x
               </button>
+
+              {availableVoices.length > 0 && (
+                <select
+                  aria-label="Choose speech voice"
+                  value={selectedVoiceURI}
+                  onChange={(e) => setSelectedVoiceURI(e.target.value)}
+                  className="hidden lg:inline-block max-w-[140px] truncate rounded-full border border-amber-200/15 bg-black/55 px-2.5 py-1.5 text-[11px] text-amber-100 focus:outline-none"
+                >
+                  <option value="">Auto Best Voice</option>
+                  {availableVoices
+                    .filter((v) => /^(hi|en)/i.test(v.lang))
+                    .slice(0, 12)
+                    .map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name} ({v.lang})
+                      </option>
+                    ))}
+                </select>
+              )}
 
               <div className="hidden md:flex items-center rounded-full border border-amber-200/15 bg-black/50 p-0.5">
                 <button
