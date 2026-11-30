@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0b0806;
+  --background: #0c0907;
   --foreground: #fef3c7;
 }
 
@@ -21,7 +21,125 @@ body {
 
 .book-card-perf {
   content-visibility: auto;
-  contain-intrinsic-size: 260px 410px;
+  contain-intrinsic-size: 210px 360px;
+}
+
+/* Shimmer skeleton while cover images load */
+@keyframes bookishShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.bookish-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(42, 27, 18, 0.85) 25%,
+    rgba(88, 58, 36, 0.55) 50%,
+    rgba(42, 27, 18, 0.85) 75%
+  );
+  background-size: 200% 100%;
+  animation: bookishShimmer 1.6s infinite linear;
+}
+
+/* 3D flipping-pages book loader */
+.bookish-loader-book {
+  position: relative;
+  width: 68px;
+  height: 48px;
+  border-radius: 4px;
+  border: 2px solid rgba(217, 155, 56, 0.7);
+  background: linear-gradient(90deg, #27160c 0%, #3c2313 49%, #1e1109 51%, #2f1b0e 100%);
+  perspective: 420px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+.bookish-loader-page {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 30px;
+  height: 38px;
+  transform-origin: left center;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, #e7d7bc 0%, #fbf3e4 100%);
+  border: 1px solid rgba(180, 140, 80, 0.35);
+  animation: bookishLoaderFlip 1.45s infinite ease-in-out;
+}
+
+.bookish-loader-page:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.bookish-loader-page:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes bookishLoaderFlip {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 0.95;
+  }
+  50% {
+    transform: rotateY(-180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(-180deg);
+    opacity: 0;
+  }
+}
+
+/* Real Book Page-Turn 3D Leaf Animation (Right-to-Left & Left-to-Right) */
+@keyframes pageTurnNext {
+  0% {
+    transform: perspective(1800px) rotateY(0deg) scaleX(1);
+    opacity: 0.92;
+  }
+  45% {
+    transform: perspective(1800px) rotateY(-95deg) scaleX(1.04);
+    opacity: 0.96;
+  }
+  100% {
+    transform: perspective(1800px) rotateY(-178deg) scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes pageTurnPrev {
+  0% {
+    transform: perspective(1800px) rotateY(0deg) scaleX(1);
+    opacity: 0.92;
+  }
+  45% {
+    transform: perspective(1800px) rotateY(95deg) scaleX(1.04);
+    opacity: 0.96;
+  }
+  100% {
+    transform: perspective(1800px) rotateY(178deg) scaleX(1);
+    opacity: 0;
+  }
+}
+
+.bookish-turn-leaf-next {
+  transform-origin: left center;
+  animation: pageTurnNext 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.bookish-turn-leaf-prev {
+  transform-origin: right center;
+  animation: pageTurnPrev 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.bookish-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.bookish-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .bookish-protected-reader {

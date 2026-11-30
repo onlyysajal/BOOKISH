@@ -5,6 +5,7 @@ import * as THREE from 'three';
 
 interface LibrarySceneProps {
   dimmed?: boolean;
+  paused?: boolean;
 }
 
 const BOOK_COLORS = [
@@ -21,13 +22,21 @@ const BOOK_COLORS = [
   0x854d0e, // ochre gold
 ];
 
-export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
+export default function LibraryScene({
+  dimmed = false,
+  paused = false,
+}: LibrarySceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dimmedRef = useRef(dimmed);
+  const pausedRef = useRef(paused);
 
   useEffect(() => {
     dimmedRef.current = dimmed;
   }, [dimmed]);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -36,7 +45,7 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: window.innerWidth >= 768,
         alpha: true,
         powerPreference: 'high-performance',
       });
@@ -47,26 +56,26 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
+    const isMobile = window.innerWidth < 768;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.2 : 1.6));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x0b0806, 0.055);
+    scene.fog = new THREE.FogExp2(0x0b0806, 0.056);
 
     const camera = new THREE.PerspectiveCamera(
-      52,
+      isMobile ? 58 : 50,
       window.innerWidth / window.innerHeight,
       0.1,
-      60
+      55
     );
-    camera.position.set(0, 1.6, 8.5);
+    camera.position.set(0, 1.55, 8.2);
 
-    // Warm grand library lighting
-    const ambientLight = new THREE.AmbientLight(0xffdfb0, 0.45);
+    const ambientLight = new THREE.AmbientLight(0xffdfb0, 0.48);
     scene.add(ambientLight);
 
     const warmLantern1 = new THREE.PointLight(0xffb454, 18, 22, 1.6);
@@ -85,7 +94,6 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
     rimLight.position.set(0, 8, 6);
     scene.add(rimLight);
 
-    // Wood materials
     const woodMat = new THREE.MeshStandardMaterial({
       color: 0x2b170c,
       roughness: 0.78,
@@ -97,23 +105,20 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
       metalness: 0.1,
     });
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x160d08,
+      color: 0x150c07,
       roughness: 0.65,
       metalness: 0.12,
     });
 
-    // Library floor & ceiling beams
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 44), floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, -2.4, -8);
     scene.add(floor);
 
-    // Collect shelf plank matrices & book transforms
     const shelfPlanks: THREE.Matrix4[] = [];
     const bookTransforms: { matrix: THREE.Matrix4; color: THREE.Color }[] = [];
     const dummy = new THREE.Object3D();
 
-    // Deterministic PRNG for consistent library architecture
     let seed = 1337;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
@@ -130,7 +135,6 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
       const shelfHeight = 1.18;
       const startY = -1.9;
 
-      // Backboard
       const back = new THREE.Mesh(
         new THREE.BoxGeometry(width, tiers * shelfHeight + 0.4, 0.12),
         trimMat
@@ -139,7 +143,6 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
       back.rotation.y = rotY;
       scene.add(back);
 
-      // Left & right pillars
       const sideOffset = width / 2 - 0.08;
       for (const side of [-1, 1]) {
         const pillar = new THREE.Mesh(
@@ -162,11 +165,10 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
         shelfPlanks.push(dummy.matrix.clone());
 
         if (t < tiers) {
-          // Populate books along this shelf tier
           let cursor = -width / 2 + 0.24;
           const endCursor = width / 2 - 0.24;
           while (cursor < endCursor) {
-            const thickness = 0.085 + rand() * 0.075;
+            const thickness = (isMobile ? 0.11 : 0.085) + rand() * 0.075;
             const height = 0.68 + rand() * 0.34;
             const depth = 0.4 + rand() * 0.12;
             const tilt = rand() > 0.92 ? (rand() - 0.5) * 0.18 : 0;
@@ -185,50 +187,35 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
             const color = new THREE.Color(baseHex);
             color.offsetHSL((rand() - 0.5) * 0.03, 0, (rand() - 0.5) * 0.06);
 
-            bookTransforms.push({
-              matrix: dummy.matrix.clone(),
-              color,
-            });
-
-            cursor += thickness + 0.015 + rand() * 0.025;
+            bookTransforms.push({ matrix: dummy.matrix.clone(), color });
+            cursor += thickness + 0.018 + rand() * 0.025;
           }
         }
       }
     };
 
-    // Left & right towering library aisle bookcases
-    const aisleZ = [5.2, 0.4, -4.4, -9.2, -14.0];
+    const aisleZ = isMobile ? [5.2, 0.4, -4.4, -9.2] : [5.2, 0.4, -4.4, -9.2, -14.0];
+    const tiers = isMobile ? 5 : 6;
     for (const z of aisleZ) {
-      addShelfUnit(-5.2, z, Math.PI / 2, 4.4, 6);
-      addShelfUnit(5.2, z, -Math.PI / 2, 4.4, 6);
+      addShelfUnit(-5.2, z, Math.PI / 2, 4.4, tiers);
+      addShelfUnit(5.2, z, -Math.PI / 2, 4.4, tiers);
     }
 
-    // Grand rear focal bookcase
-    addShelfUnit(-2.4, -17.2, 0, 4.6, 6);
-    addShelfUnit(2.4, -17.2, 0, 4.6, 6);
+    addShelfUnit(-2.4, -17.2, 0, 4.6, tiers);
+    addShelfUnit(2.4, -17.2, 0, 4.6, tiers);
 
-    // Instanced shelf planks
     const plankGeo = new THREE.BoxGeometry(1, 1, 1);
-    const plankInst = new THREE.InstancedMesh(
-      plankGeo,
-      woodMat,
-      shelfPlanks.length
-    );
+    const plankInst = new THREE.InstancedMesh(plankGeo, woodMat, shelfPlanks.length);
     shelfPlanks.forEach((m, i) => plankInst.setMatrixAt(i, m));
     plankInst.instanceMatrix.needsUpdate = true;
     scene.add(plankInst);
 
-    // Instanced library books
     const bookGeo = new THREE.BoxGeometry(1, 1, 1);
     const bookMat = new THREE.MeshStandardMaterial({
       roughness: 0.62,
       metalness: 0.14,
     });
-    const bookInst = new THREE.InstancedMesh(
-      bookGeo,
-      bookMat,
-      bookTransforms.length
-    );
+    const bookInst = new THREE.InstancedMesh(bookGeo, bookMat, bookTransforms.length);
     bookTransforms.forEach((b, i) => {
       bookInst.setMatrixAt(i, b.matrix);
       bookInst.setColorAt(i, b.color);
@@ -237,8 +224,47 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
     if (bookInst.instanceColor) bookInst.instanceColor.needsUpdate = true;
     scene.add(bookInst);
 
+    // Subtle floating glowing hero books drifting gracefully in the library air
+    const floatingBooks: {
+      mesh: THREE.Group;
+      baseY: number;
+      speed: number;
+      phase: number;
+    }[] = [];
+    const floatingSpecs = [
+      { x: -2.4, y: 2.3, z: 1.5, color: 0x8b2e16 },
+      { x: 2.5, y: 1.8, z: -1.8, color: 0x1e3a5f },
+      { x: -1.9, y: 2.7, z: -6.0, color: 0x581c87 },
+      { x: 2.1, y: 2.4, z: -9.5, color: 0x14532d },
+    ];
+    const floatCoverGeo = new THREE.BoxGeometry(0.55, 0.78, 0.1);
+    const floatPageGeo = new THREE.BoxGeometry(0.5, 0.72, 0.08);
+    const floatPageMat = new THREE.MeshStandardMaterial({ color: 0xf4e8d0, roughness: 0.85 });
+
+    floatingSpecs.forEach((spec, idx) => {
+      const grp = new THREE.Group();
+      const covMat = new THREE.MeshStandardMaterial({
+        color: spec.color,
+        roughness: 0.45,
+        metalness: 0.2,
+      });
+      const cover = new THREE.Mesh(floatCoverGeo, covMat);
+      const pages = new THREE.Mesh(floatPageGeo, floatPageMat);
+      pages.position.x = 0.03;
+      grp.add(cover, pages);
+      grp.position.set(spec.x, spec.y, spec.z);
+      grp.rotation.set(0.15, idx * 0.7, 0.08);
+      scene.add(grp);
+      floatingBooks.push({
+        mesh: grp,
+        baseY: spec.y,
+        speed: 0.55 + idx * 0.12,
+        phase: idx * 1.4,
+      });
+    });
+
     // Floating warm dust motes
-    const moteCount = 220;
+    const moteCount = isMobile ? 110 : 200;
     const motePositions = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
       motePositions[i * 3] = (rand() - 0.5) * 11;
@@ -291,27 +317,34 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
+      if (document.hidden || pausedRef.current) return;
+
       const t = clock.getElapsedTime();
 
-      const targetX = prefersReducedMotion ? 0 : mouseX * 0.55;
-      const targetY = prefersReducedMotion ? 1.5 : 1.5 - mouseY * 0.3;
-      const targetZ = prefersReducedMotion ? 7.5 : 8.2 - scrollRatio * 8.0;
+      const driftX = prefersReducedMotion ? 0 : Math.sin(t * 0.16) * 0.22;
+      const targetX = (prefersReducedMotion ? 0 : mouseX * 0.45) + driftX;
+      const targetY = prefersReducedMotion ? 1.5 : 1.5 - mouseY * 0.28;
+      const targetZ = prefersReducedMotion ? 7.5 : 8.2 - scrollRatio * 7.5;
 
       camera.position.x += (targetX - camera.position.x) * 0.04;
       camera.position.y += (targetY - camera.position.y) * 0.04;
       camera.position.z += (targetZ - camera.position.z) * 0.04;
-      camera.lookAt(mouseX * 0.25, 1.35 - mouseY * 0.15, camera.position.z - 12);
+      camera.lookAt(mouseX * 0.22, 1.35 - mouseY * 0.14, camera.position.z - 12);
 
-      // Subtle warm candle flicker
-      const targetExposure = dimmedRef.current ? 0.38 : 1.05;
+      const targetExposure = dimmedRef.current ? 0.34 : 1.05;
       renderer.toneMappingExposure +=
         (targetExposure - renderer.toneMappingExposure) * 0.06;
 
       if (!prefersReducedMotion) {
-        warmLantern1.intensity = 17 + Math.sin(t * 2.1) * 1.2;
-        warmLantern2.intensity = 15.5 + Math.cos(t * 1.7) * 1.1;
+        warmLantern1.intensity = 17 + Math.sin(t * 2.1) * 1.1;
+        warmLantern2.intensity = 15.5 + Math.cos(t * 1.7) * 1.0;
         motes.rotation.y = t * 0.015;
         motes.position.y = Math.sin(t * 0.4) * 0.12;
+
+        for (const fb of floatingBooks) {
+          fb.mesh.position.y = fb.baseY + Math.sin(t * fb.speed + fb.phase) * 0.18;
+          fb.mesh.rotation.y += 0.003;
+        }
       }
 
       renderer.render(scene, camera);
@@ -326,6 +359,9 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
       window.removeEventListener('resize', handleResize);
       plankGeo.dispose();
       bookGeo.dispose();
+      floatCoverGeo.dispose();
+      floatPageGeo.dispose();
+      floatPageMat.dispose();
       moteGeo.dispose();
       woodMat.dispose();
       trimMat.dispose();
@@ -348,8 +384,8 @@ export default function LibraryScene({ dimmed = false }: LibrarySceneProps) {
       <div
         className={`absolute inset-0 transition-opacity duration-700 ${
           dimmed
-            ? 'bg-black/75 opacity-100'
-            : 'bg-gradient-to-b from-black/40 via-black/30 to-black/70 opacity-100'
+            ? 'bg-black/80 opacity-100'
+            : 'bg-gradient-to-b from-black/45 via-black/30 to-black/75 opacity-100'
         }`}
       />
     </div>
