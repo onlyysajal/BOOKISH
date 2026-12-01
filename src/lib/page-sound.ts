@@ -1,11 +1,11 @@
-// Web Audio API sound engine:
-// 1. Crisp book-opening & page-turn paper sounds
-// 2. Continuous soothing ambient reading music (looped harmonic pad, zero MP3 lag)
+// Web Audio API sound engine + Anime Character Voice synthesis:
+// - Book opening, page-turn sounds, continuous ambient reading music
+// - Cursed Blue Beam burst, Manga Throw whoosh, Manga Burn crackle, Heaven Harp chime
+// - Deep Anime Character Voice ("MANGA SECTION", manga title) & Sweet Anime Girl Voice ("NORMAL BOOK SECTION")
 
 let audioCtx: AudioContext | null = null;
 let noiseBufferCache: AudioBuffer | null = null;
 
-// Ambient music state
 let musicPlaying = false;
 let musicMasterGain: GainNode | null = null;
 let musicTimer: ReturnType<typeof setInterval> | null = null;
@@ -68,10 +68,8 @@ function getPinkNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer
 export function playBookOpenSound(): void {
   const ctx = ensureAudioContext();
   if (!ctx) return;
-
   try {
     const now = ctx.currentTime;
-
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = 'triangle';
@@ -88,7 +86,6 @@ export function playBookOpenSound(): void {
     const dur = 0.38;
     const noise = ctx.createBufferSource();
     noise.buffer = getPinkNoiseBuffer(ctx, dur);
-
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.Q.value = 0.9;
@@ -106,19 +103,15 @@ export function playBookOpenSound(): void {
     gain.connect(ctx.destination);
     noise.start(now + 0.02);
     noise.stop(now + dur);
-  } catch {
-    // Ignore audio failures
-  }
+  } catch {}
 }
 
 export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
   const ctx = ensureAudioContext();
   if (!ctx) return;
-
   try {
     const now = ctx.currentTime;
     const dur = 0.24;
-
     const src = ctx.createBufferSource();
     src.buffer = getPinkNoiseBuffer(ctx, dur);
 
@@ -141,20 +134,227 @@ export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
     src.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
-
     src.start(now);
     src.stop(now + dur);
-  } catch {
-    // Ignore audio errors
-  }
+  } catch {}
 }
 
-// Gentle warm ambient reading chords (Cmaj9 -> Am9 -> Fmaj9 -> G6)
+// Cursed Blue Beam Burst SFX
+export function playCursedBeamSound(): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    // Deep sub-bass domain boom
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sawtooth';
+    sub.frequency.setValueAtTime(115, now);
+    sub.frequency.exponentialRampToValueAtTime(36, now + 0.85);
+
+    const subFilter = ctx.createBiquadFilter();
+    subFilter.type = 'lowpass';
+    subFilter.frequency.setValueAtTime(420, now);
+    subFilter.frequency.exponentialRampToValueAtTime(110, now + 0.85);
+
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.36, now + 0.05);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+    sub.connect(subFilter);
+    subFilter.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.92);
+
+    // Electric blue energy sweep
+    const dur = 0.85;
+    const noise = ctx.createBufferSource();
+    noise.buffer = getPinkNoiseBuffer(ctx, dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 2.2;
+    bp.frequency.setValueAtTime(320, now);
+    bp.frequency.exponentialRampToValueAtTime(2800, now + 0.35);
+    bp.frequency.exponentialRampToValueAtTime(600, now + dur);
+
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.38, now + 0.08);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur);
+  } catch {}
+}
+
+// Cursed Manga Throw SFX
+export function playMangaThrowSound(): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const dur = 0.65;
+    const noise = ctx.createBufferSource();
+    noise.buffer = getPinkNoiseBuffer(ctx, dur);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(450, now);
+    bp.frequency.exponentialRampToValueAtTime(2400, now + 0.25);
+    bp.frequency.exponentialRampToValueAtTime(220, now + dur);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.45, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur);
+
+    // Impact thud
+    const thud = ctx.createOscillator();
+    const thudGain = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(110, now + 0.28);
+    thud.frequency.exponentialRampToValueAtTime(34, now + 0.56);
+    thudGain.gain.setValueAtTime(0.001, now + 0.28);
+    thudGain.gain.linearRampToValueAtTime(0.32, now + 0.31);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+    thud.connect(thudGain);
+    thudGain.connect(ctx.destination);
+    thud.start(now + 0.28);
+    thud.stop(now + 0.6);
+  } catch {}
+}
+
+// Manga Burning Exit SFX
+export function playMangaBurnSound(): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const dur = 0.85;
+    const noise = ctx.createBufferSource();
+    noise.buffer = getPinkNoiseBuffer(ctx, dur);
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.Q.value = 0.8;
+    hp.frequency.setValueAtTime(1400, now);
+    hp.frequency.exponentialRampToValueAtTime(3400, now + 0.45);
+    hp.frequency.exponentialRampToValueAtTime(900, now + dur);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.38, now + 0.1);
+    gain.gain.linearRampToValueAtTime(0.28, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(hp);
+    hp.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur);
+  } catch {}
+}
+
+// Heaven Transition Shimmer Chime SFX
+export function playHeavenTransitionSound(): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const start = now + idx * 0.08;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.14, start + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.75);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.78);
+    });
+  } catch {}
+}
+
+// Deep Anime Character Voice (for "MANGA SECTION" & Manga Title)
+export function speakDeepAnimeVoice(phrase: string): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(phrase);
+    const voices = window.speechSynthesis.getVoices();
+    const lower = (s: string) => s.toLowerCase();
+
+    const deepVoice =
+      voices.find((v) =>
+        /david|daniel|mark|george|madhur|male|guy|ryan|alex|rishi/i.test(v.name)
+      ) ||
+      voices.find((v) => lower(v.lang).startsWith('en')) ||
+      voices[0];
+
+    if (deepVoice) {
+      utter.voice = deepVoice;
+      utter.lang = deepVoice.lang;
+    } else {
+      utter.lang = 'en-US';
+    }
+    utter.pitch = 0.42; // Ultra-deep dramatic anime voice
+    utter.rate = 0.84;
+    utter.volume = 1.0;
+    window.speechSynthesis.speak(utter);
+  } catch {}
+}
+
+// Sweet Anime Girl Voice (for "NORMAL BOOK SECTION")
+export function speakSweetAnimeGirlVoice(phrase: string): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(phrase);
+    const voices = window.speechSynthesis.getVoices();
+    const lower = (s: string) => s.toLowerCase();
+
+    const sweetVoice =
+      voices.find((v) =>
+        /aria|neerja|zira|samantha|victoria|karen|hazel|susan|female|google uk english female|google us english/i.test(
+          v.name
+        )
+      ) ||
+      voices.find((v) => lower(v.lang).startsWith('en')) ||
+      voices[0];
+
+    if (sweetVoice) {
+      utter.voice = sweetVoice;
+      utter.lang = sweetVoice.lang;
+    } else {
+      utter.lang = 'en-US';
+    }
+    utter.pitch = 1.62; // Bright, sweet anime girl pitch
+    utter.rate = 1.02;
+    utter.volume = 1.0;
+    window.speechSynthesis.speak(utter);
+  } catch {}
+}
+
+// Gentle warm ambient reading chords (Cmaj9 -> Am9 -> Fmaj7 -> G6)
 const AMBIENT_CHORDS = [
-  [130.81, 196.0, 246.94, 293.66], // Cmaj9
-  [110.0, 164.81, 220.0, 246.94],  // Am9
-  [87.31, 130.81, 174.61, 220.0],  // Fmaj7
-  [98.0, 146.83, 196.0, 246.94],   // G6
+  [130.81, 196.0, 246.94, 293.66],
+  [110.0, 164.81, 220.0, 246.94],
+  [87.31, 130.81, 174.61, 220.0],
+  [98.0, 146.83, 196.0, 246.94],
 ];
 
 function triggerAmbientChord(ctx: AudioContext, dest: AudioNode): void {
@@ -233,8 +433,6 @@ export function stopAmbientMusic(): void {
   if (audioCtx && musicMasterGain) {
     try {
       musicMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
-    } catch {
-      // Ignore
-    }
+    } catch {}
   }
 }

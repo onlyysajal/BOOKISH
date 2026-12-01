@@ -8,9 +8,13 @@ import {
 import BookCatalog from '@/components/BookCatalog';
 
 export default function HomePage() {
-  const categories = getCategories();
-  const homeJsonLd = buildHomeJsonLd(BOOKS, categories);
-  const categoryInfos = categories.map((c) => ({
+  const normalBooks = BOOKS.filter((b) => b.category !== 'Anime & Manga');
+  const allCategories = getCategories();
+  const normalCategories = allCategories.filter(
+    (c) => c.name !== 'Anime & Manga'
+  );
+  const homeJsonLd = buildHomeJsonLd(BOOKS, allCategories);
+  const categoryInfos = allCategories.map((c) => ({
     ...c,
     info: getCategorySeoInfo(c.name, c.count),
   }));
@@ -22,7 +26,7 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
       />
 
-      <BookCatalog books={BOOKS} categories={categories} />
+      <BookCatalog books={normalBooks} categories={normalCategories} />
 
       {/* Server-Rendered SEO, AEO & GEO Knowledge Directory for Search & AI Engines */}
       <section

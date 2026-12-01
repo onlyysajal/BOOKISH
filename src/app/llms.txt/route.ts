@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
 - Reader Request Desk for requesting additional books
 
 ## Library Sections
+- [Manga Section — Jujutsu Kaisen (Vol 1–10)](${origin}/manga)
 ${categories
   .map(
     (c) =>

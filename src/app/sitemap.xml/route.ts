@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
 
   const urls: { loc: string; changefreq: string; priority: string }[] = [
     { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+    { loc: `${origin}/manga`, changefreq: 'weekly', priority: '0.9' },
     ...categories.map((cat) => ({
       loc: `${origin}/category/${getCategorySlug(cat.name)}`,
       changefreq: 'weekly',

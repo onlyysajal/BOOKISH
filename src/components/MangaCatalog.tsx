@@ -1,0 +1,294 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { BookOpen, Flame, Info, Sparkles, X } from 'lucide-react';
+import type { Book } from '@/lib/books';
+import { getBookTheme } from '@/lib/book-themes';
+import {
+  playBookOpenSound,
+  speakDeepAnimeVoice,
+  speakSweetAnimeGirlVoice,
+  unlockAudio,
+} from '@/lib/page-sound';
+import { CursedMangaScene } from '@/components/three/CursedMangaScene';
+import Navbar from '@/components/Navbar';
+import RequestBookSection from '@/components/RequestBookSection';
+import { RealmTransitionOverlay } from '@/components/RealmTransitionOverlay';
+
+interface MangaCatalogProps {
+  books: Book[];
+}
+
+function MangaCard({
+  book,
+  onOpen,
+  onAbout,
+}: {
+  book: Book;
+  onOpen: (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => void;
+  onAbout: (e: React.MouseEvent<HTMLButtonElement>, book: Book) => void;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const [imgSrc, setImgSrc] = useState(
+    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w400`
+  );
+
+  const volMatch = book.title.match(/volume\s+(\d+)/i);
+  const volBadge = volMatch ? `VOL. ${volMatch[1]}` : 'MANGA';
+
+  return (
+    <Link
+      href={`/books/${book.slug}`}
+      onClick={(e) => onOpen(e, book)}
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-indigo-500/35 bg-[#0c0519]/90 shadow-[0_14px_38px_rgba(30,27,75,0.65)] backdrop-blur-md transition duration-300 hover:-translate-y-1.5 hover:border-blue-400/75 hover:shadow-[0_0_32px_rgba(99,102,241,0.6)]"
+    >
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#120726]">
+        {!loaded && (
+          <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-indigo-950 via-[#15092b] to-black" />
+        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imgSrc}
+          alt={book.title}
+          loading="eager"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            if (!imgSrc.startsWith('/api/cover/')) {
+              setImgSrc(`/api/cover/${encodeURIComponent(book.id)}`);
+            } else {
+              setLoaded(true);
+            }
+          }}
+          className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070211] via-transparent to-indigo-950/35" />
+
+        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-indigo-400/50 bg-[#0b041c]/85 px-2.5 py-0.5 text-[10px] font-black tracking-[0.18em] text-indigo-200 shadow-lg">
+          <Flame className="h-3 w-3 text-blue-400" />
+          {volBadge}
+        </span>
+
+        <button
+          type="button"
+          onClick={(e) => onAbout(e, book)}
+          aria-label={`About ${book.title}`}
+          className="absolute top-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full border border-indigo-300/35 bg-black/75 text-indigo-100 transition hover:border-blue-400 hover:bg-indigo-700"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </button>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3">
+          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white opacity-0 transition group-hover:opacity-100">
+            <BookOpen className="h-3 w-3" /> Unseal &amp; Read RTL
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between p-3.5">
+        <h3 className="line-clamp-2 font-serif text-sm font-bold leading-snug text-indigo-50 group-hover:text-blue-300 transition">
+          {book.title}
+        </h3>
+        <div className="mt-2 flex items-center justify-between text-[11px] text-indigo-300/75">
+          <span>Anime &amp; Manga</span>
+          <span className="font-semibold text-purple-300">Cursed Domain</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export default function MangaCatalog({ books }: MangaCatalogProps) {
+  const router = useRouter();
+  const [aboutBook, setAboutBook] = useState<Book | null>(null);
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
+  const [returningToNormal, setReturningToNormal] = useState(false);
+  const [realmOrigin, setRealmOrigin] = useState<{ x: number; y: number } | null>(
+    null
+  );
+
+  useEffect(() => {
+    router.prefetch('/');
+  }, [router]);
+
+  const handleOpenManga = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+        return;
+      }
+      e.preventDefault();
+      unlockAudio();
+      playBookOpenSound();
+      try {
+        sessionStorage.setItem('bookish_manga_voiced_at', String(Date.now()));
+      } catch {
+        // Ignore storage restrictions
+      }
+      speakDeepAnimeVoice(book.title);
+      setAboutBook(null);
+      router.push(`/books/${book.slug}`);
+    },
+    [router]
+  );
+
+  const handleAboutManga = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>, book: Book) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setAboutBook(book);
+    },
+    []
+  );
+
+  const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
+
+  return (
+    <div className="relative min-h-screen flex flex-col bg-[#05020b] text-indigo-50">
+      <CursedMangaScene />
+
+      {aboutBook && aboutTheme && (
+        <div
+          onClick={() => setAboutBook(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-3xl border border-indigo-400/35 bg-gradient-to-br from-[#120726] via-[#090315] to-[#1a051d] p-6 text-indigo-50 shadow-[0_0_50px_rgba(99,102,241,0.45)]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/cover/${encodeURIComponent(aboutBook.id)}`}
+                  alt={aboutBook.title}
+                  className="h-28 w-20 rounded-xl border border-indigo-400/30 object-cover shadow-lg"
+                />
+                <div>
+                  <span className="inline-block rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                    Cursed Domain Edition
+                  </span>
+                  <h3 className="mt-2 font-serif text-xl font-bold text-white">
+                    {aboutBook.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-indigo-300/80">
+                    Right-to-Left Manga • Dynamic Artwork Backdrop
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAboutBook(null)}
+                aria-label="Close About"
+                className="rounded-full p-1.5 text-indigo-200/75 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-indigo-400/20 bg-black/45 p-4 text-xs sm:text-sm leading-relaxed text-indigo-100/85">
+              <p className="font-semibold text-blue-300 mb-1">About This Volume</p>
+              <p>{aboutTheme.aboutSummary}</p>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAboutBook(null)}
+                className="rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-indigo-100 hover:bg-white/10"
+              >
+                Close
+              </button>
+              <Link
+                href={`/books/${aboutBook.slug}`}
+                onClick={(e) => handleOpenManga(e, aboutBook)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 px-5 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                Unseal Manga
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Navbar
+        totalBooks={books.length}
+        isMangaRealm
+        onOpenRequestModal={() => setRequestModalOpen(true)}
+        onSwitchRealm={(origin) => {
+          unlockAudio();
+          speakSweetAnimeGirlVoice('NORMAL BOOK SECTION');
+          setRealmOrigin(origin);
+          setReturningToNormal(true);
+        }}
+      />
+
+      {returningToNormal && (
+        <RealmTransitionOverlay
+          mode="to-normal"
+          origin={realmOrigin}
+          onComplete={() => router.push('/')}
+        />
+      )}
+
+      <RequestBookSection
+        isOpen={requestModalOpen}
+        onClose={() => setRequestModalOpen(false)}
+      />
+
+      <main className="relative z-10 flex-1">
+        <section className="mx-auto max-w-7xl px-3 pt-6 pb-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-4xl rounded-3xl border border-indigo-400/30 bg-[#0a0417]/82 p-6 text-center shadow-[0_0_60px_rgba(79,70,229,0.35)] backdrop-blur-md sm:p-8">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-400/40 bg-indigo-950/75 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
+              <Sparkles className="h-3.5 w-3.5 text-purple-300" />
+              Cursed Domain • Manga Sanctuary
+            </div>
+            <h1 className="font-serif text-3xl font-black tracking-tight text-white drop-shadow-[0_0_24px_rgba(99,102,241,0.65)] sm:text-5xl">
+              MANGA SECTION
+            </h1>
+            <p className="mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-indigo-200/85 sm:text-sm">
+              Enter the cursed anime archive — Jujutsu Kaisen Volumes 1 to 10 in
+              ordered reading sequence. Every volume summons its own cover
+              backdrop inside the 3D reader.
+            </p>
+          </div>
+        </section>
+
+        <section
+          aria-label="Jujutsu Kaisen Manga Collection"
+          className="mx-auto max-w-7xl px-3 pb-14 sm:px-6 lg:px-8"
+        >
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">
+                Jujutsu Kaisen — Complete Volumes (1–10)
+              </h2>
+              <p className="text-xs text-indigo-300/80">
+                Click any volume to unleash it in the cursed domain reader
+              </p>
+            </div>
+            <span className="rounded-full border border-indigo-400/30 bg-indigo-950/70 px-3 py-1 text-xs font-semibold text-indigo-200">
+              {books.length} Manga Volumes
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5">
+            {books.map((book) => (
+              <MangaCard
+                key={book.id}
+                book={book}
+                onOpen={handleOpenManga}
+                onAbout={handleAboutManga}
+              />
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

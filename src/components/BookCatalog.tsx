@@ -18,10 +18,15 @@ import {
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
-import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
+import {
+  playBookOpenSound,
+  speakDeepAnimeVoice,
+  unlockAudio,
+} from '@/lib/page-sound';
 import LibraryScene from '@/components/three/LibraryScene';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
+import { RealmTransitionOverlay } from '@/components/RealmTransitionOverlay';
 
 interface BookCatalogProps {
   books: Book[];
@@ -185,7 +190,16 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const [aboutBook, setAboutBook] = useState<Book | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [realmOrigin, setRealmOrigin] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const [enteringManga, setEnteringManga] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  // Pre-warm /manga route and pdfjs-dist lazily
+  useEffect(() => {
+    router.prefetch('/manga');
+  }, [router]);
 
   // Open request popup automatically if user navigated to /#request-book
   useEffect(() => {
@@ -202,30 +216,18 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     return () => clearTimeout(t);
   }, []);
 
-  const mangaBooks = useMemo(() => {
-    const getVolNum = (title: string) => {
-      const m = title.match(/volume\s+(\d+)/i);
-      return m ? parseInt(m[1], 10) : 999;
-    };
-    return books
-      .filter((b) => b.category === 'Anime & Manga')
-      .sort((a, b) => getVolNum(a.title) - getVolNum(b.title));
-  }, [books]);
-
   const featuredBooks = useMemo(() => {
-    const picks = books.filter(
-      (b) =>
-        b.category !== 'Anime & Manga' &&
-        /12 rules|animal farm|earthshastra|arise|rich|ramayana|gita|chanakya|ambani|buddha/i.test(
-          b.title
-        )
+    const picks = books.filter((b) =>
+      /12 rules|animal farm|earthshastra|arise|rich|ramayana|gita|chanakya|ambani|buddha/i.test(
+        b.title
+      )
     );
     return (picks.length >= 8 ? picks : books).slice(0, 8);
   }, [books]);
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = books.filter((book) => {
+    return books.filter((book) => {
       const matchesCat =
         selectedCategory === 'All' || book.category === selectedCategory;
       if (!matchesCat) return false;
@@ -236,14 +238,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         book.category.toLowerCase().includes(q)
       );
     });
-    if (selectedCategory === 'Anime & Manga') {
-      const getVolNum = (title: string) => {
-        const m = title.match(/volume\s+(\d+)/i);
-        return m ? parseInt(m[1], 10) : 999;
-      };
-      return [...list].sort((a, b) => getVolNum(a.title) - getVolNum(b.title));
-    }
-    return list;
   }, [books, query, selectedCategory]);
 
   const quickSuggestions = useMemo(() => {
@@ -404,7 +398,21 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         onToggleReadMode={() => setReadMode((v) => !v)}
         onToggleDayMode={() => setDayMode((v) => !v)}
         onOpenRequestModal={() => setRequestModalOpen(true)}
+        onSwitchRealm={(origin) => {
+          unlockAudio();
+          speakDeepAnimeVoice('MANGA SECTION');
+          setRealmOrigin(origin);
+          setEnteringManga(true);
+        }}
       />
+
+      {enteringManga && (
+        <RealmTransitionOverlay
+          mode="to-manga"
+          origin={realmOrigin}
+          onComplete={() => router.push('/manga')}
+        />
+      )}
 
       {/* Popup modal shown only when user clicks Request Book */}
       <RequestBookSection
@@ -543,56 +551,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
             </div>
           </div>
         </section>
-
-        {/* First Section: Anime & Manga Shelf */}
-        {selectedCategory === 'All' && !query.trim() && mangaBooks.length > 0 && (
-          <section
-            id="anime-manga-section"
-            className="mx-auto max-w-7xl px-3 pb-8 sm:px-6 lg:px-8"
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-red-300 uppercase mb-1">
-                  Featured Manga Section • Right-to-Left
-                </div>
-                <h2
-                  className={`font-serif text-xl sm:text-2xl font-bold ${
-                    dayMode ? 'text-[#23150c] drop-shadow-sm' : 'text-amber-50'
-                  }`}
-                >
-                  Anime &amp; Manga — Jujutsu Kaisen (Vol 1–10)
-                </h2>
-                <p
-                  className={`text-xs ${
-                    dayMode ? 'text-[#4c321e]' : 'text-amber-200/75'
-                  }`}
-                >
-                  Open any manga volume to read right-to-left with its own cover artwork backdrop
-                </p>
-              </div>
-              <Link
-                href="/category/anime-manga"
-                className="shrink-0 inline-flex items-center gap-1 rounded-full border border-red-400/35 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-200 hover:bg-red-500/25 transition"
-              >
-                All Manga <ChevronRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="bookish-no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto pb-2">
-              {mangaBooks.map((book, idx) => (
-                <BookCoverCard
-                  key={`manga-${book.id}`}
-                  book={book}
-                  onOpen={handleOpenBook}
-                  onAbout={handleAboutBook}
-                  compact
-                  dayMode={dayMode}
-                  priority={idx < 4}
-                />
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Featured Curated Shelf */}
         {selectedCategory === 'All' && !query.trim() && (
