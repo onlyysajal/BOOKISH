@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   playCursedBeamSound,
   playHeavenTransitionSound,
@@ -14,19 +14,17 @@ interface RealmTransitionOverlayProps {
 
 const FALLING_NORMAL_BOOKS = [
   { title: 'Atomic Habits', color: '#b45309', left: '6%', delay: '0ms', rotate: '-14deg' },
-  { title: 'The Gita', color: '#991b1b', left: '16%', delay: '60ms', rotate: '9deg' },
-  { title: '1984', color: '#1e3a8a', left: '27%', delay: '30ms', rotate: '-8deg' },
-  { title: 'Sapiens', color: '#065f46', left: '38%', delay: '90ms', rotate: '16deg' },
-  { title: 'Meditations', color: '#78350f', left: '49%', delay: '15ms', rotate: '-11deg' },
-  { title: 'Deep Work', color: '#1d4ed8', left: '60%', delay: '75ms', rotate: '12deg' },
-  { title: 'Alchemist', color: '#92400e', left: '71%', delay: '40ms', rotate: '-15deg' },
-  { title: 'Clean Code', color: '#0f766e', left: '82%', delay: '105ms', rotate: '7deg' },
-  { title: 'Ikigai', color: '#7c2d12', left: '90%', delay: '50ms', rotate: '-9deg' },
+  { title: 'The Gita', color: '#991b1b', left: '18%', delay: '45ms', rotate: '9deg' },
+  { title: '1984', color: '#1e3a8a', left: '31%', delay: '20ms', rotate: '-8deg' },
+  { title: 'Sapiens', color: '#065f46', left: '44%', delay: '65ms', rotate: '14deg' },
+  { title: 'Meditations', color: '#78350f', left: '57%', delay: '10ms', rotate: '-11deg' },
+  { title: 'Deep Work', color: '#1d4ed8', left: '70%', delay: '50ms', rotate: '11deg' },
+  { title: 'Alchemist', color: '#92400e', left: '83%', delay: '30ms', rotate: '-13deg' },
 ];
 
 /**
- * Full-screen transition between Normal Library (/) and Cursed Manga (/manga).
- * Uses ref-guarded single-shot execution so re-renders never replay sound or repeat navigation.
+ * GPU-composited realm transition between Normal Library (/) and Cursed Manga (/manga).
+ * Strictly single-shot execution with hard navigation fallback if client router stalls.
  */
 export function RealmTransitionOverlay({
   mode,
@@ -36,6 +34,7 @@ export function RealmTransitionOverlay({
   const onCompleteRef = useRef(onComplete);
   const hasTriggeredRef = useRef(false);
   const hasCompletedRef = useRef(false);
+  const [showManualEscape, setShowManualEscape] = useState(false);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -58,15 +57,25 @@ export function RealmTransitionOverlay({
       onCompleteRef.current();
     };
 
+    const escapeTimer = setTimeout(() => {
+      setShowManualEscape(true);
+    }, 2200);
+
     if (mode === 'to-manga') {
       playCursedBeamSound();
-      const t = setTimeout(finishOnce, 1450);
-      return () => clearTimeout(t);
+      const t = setTimeout(finishOnce, 1380);
+      return () => {
+        clearTimeout(t);
+        clearTimeout(escapeTimer);
+      };
     }
 
     playHeavenTransitionSound();
-    const t = setTimeout(finishOnce, 1220);
-    return () => clearTimeout(t);
+    const t = setTimeout(finishOnce, 1080);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(escapeTimer);
+    };
   }, [mode]);
 
   if (mode === 'to-manga') {
@@ -82,15 +91,24 @@ export function RealmTransitionOverlay({
         <div className="cursed-beam-flash pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(96,165,250,0.92)_0%,rgba(99,102,241,0.72)_34%,rgba(88,28,135,0.88)_70%,#04010a_100%)]" />
 
         <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 text-center">
-          <div className="rounded-full border border-blue-300/60 bg-indigo-950/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.34em] text-blue-200 shadow-[0_0_32px_rgba(96,165,250,0.85)]">
+          <div className="rounded-full border border-blue-300/60 bg-indigo-950/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.34em] text-blue-200 shadow-[0_0_24px_rgba(96,165,250,0.75)]">
             Domain Expansion
           </div>
-          <h2 className="mt-4 font-serif text-4xl font-black tracking-[0.14em] text-white drop-shadow-[0_0_30px_rgba(59,130,246,1)] sm:text-6xl">
+          <h2 className="mt-4 font-serif text-4xl font-black tracking-[0.14em] text-white sm:text-6xl">
             MANGA SECTION
           </h2>
           <p className="mt-2 text-xs font-medium tracking-[0.22em] text-indigo-200/90 uppercase">
             Entering Cursed Anime Realm
           </p>
+          {showManualEscape && (
+            <button
+              type="button"
+              onClick={() => window.location.assign('/manga')}
+              className="mt-6 rounded-full border border-indigo-300/60 bg-indigo-950/90 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800"
+            >
+              Open Manga Section →
+            </button>
+          )}
         </div>
       </div>
     );
@@ -101,9 +119,10 @@ export function RealmTransitionOverlay({
       aria-live="assertive"
       className="heaven-fade-in fixed inset-0 z-[80] overflow-hidden bg-gradient-to-b from-sky-200 via-amber-50 to-amber-100"
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_14%,rgba(255,255,255,0.98)_0%,rgba(254,243,199,0.88)_36%,rgba(186,230,253,0.75)_72%,rgba(253,230,138,0.68)_100%)]" />
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-[380px] w-[720px] -translate-x-1/2 rounded-full bg-white/80 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-white/95 via-amber-50/75 to-transparent" />
+      {/* Lightweight GPU-friendly heavenly sky rays (no expensive blur-3xl repaints) */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_14%,rgba(255,255,255,0.98)_0%,rgba(254,243,199,0.88)_36%,rgba(186,230,253,0.72)_72%,rgba(253,230,138,0.68)_100%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.95)_0%,transparent_72%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white/95 via-amber-50/75 to-transparent" />
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {FALLING_NORMAL_BOOKS.map((book) => (
@@ -115,7 +134,7 @@ export function RealmTransitionOverlay({
               ['--book-rot' as string]: book.rotate,
               ['--book-color' as string]: book.color,
             }}
-            className="heaven-falling-book absolute -top-36 flex h-32 w-24 flex-col justify-between rounded-r-md rounded-l-sm border border-amber-200/70 p-2.5 shadow-[0_18px_36px_rgba(120,53,15,0.28)]"
+            className="heaven-falling-book absolute -top-36 flex h-32 w-24 flex-col justify-between rounded-r-md rounded-l-sm border border-amber-200/70 p-2.5 shadow-lg"
           >
             <div className="flex h-full w-full flex-col justify-between rounded-sm border border-amber-100/35 p-1.5">
               <span className="text-[8px] font-bold uppercase tracking-widest text-amber-200/90">
@@ -131,15 +150,24 @@ export function RealmTransitionOverlay({
       </div>
 
       <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 text-center">
-        <span className="rounded-full border border-amber-500/40 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-amber-800 shadow-lg">
+        <span className="rounded-full border border-amber-500/40 bg-white/85 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-amber-800 shadow-sm">
           Sanctuary Restored
         </span>
-        <h2 className="mt-4 font-serif text-3xl font-black tracking-[0.1em] text-amber-950 drop-shadow-[0_4px_24px_rgba(255,255,255,0.95)] sm:text-5xl">
+        <h2 className="mt-4 font-serif text-3xl font-black tracking-[0.1em] text-amber-950 sm:text-5xl">
           NORMAL BOOK SECTION
         </h2>
         <p className="mt-2 text-xs font-semibold tracking-[0.18em] text-amber-800/80 uppercase">
           Returning to the Heavenly Library
         </p>
+        {showManualEscape && (
+          <button
+            type="button"
+            onClick={() => window.location.assign('/')}
+            className="mt-6 rounded-full border border-amber-700/40 bg-white/95 px-4 py-1.5 text-xs font-bold text-amber-900 shadow hover:bg-amber-100"
+          >
+            Enter Normal Books →
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, Flame, Info, Sparkles, X } from 'lucide-react';
@@ -37,7 +37,7 @@ function MangaCard({
     <Link
       href={`/books/${book.slug}`}
       onClick={(e) => onOpen(e, book)}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-indigo-500/35 bg-[#0c0519]/90 shadow-[0_14px_38px_rgba(30,27,75,0.65)] backdrop-blur-md transition duration-300 hover:-translate-y-1.5 hover:border-blue-400/75 hover:shadow-[0_0_32px_rgba(99,102,241,0.6)]"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-indigo-500/35 bg-[#0c0519]/92 shadow-[0_14px_38px_rgba(30,27,75,0.65)] transition duration-200 hover:-translate-y-1 hover:border-blue-400/75 hover:shadow-[0_0_28px_rgba(99,102,241,0.55)]"
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#120726]">
         {!loaded && (
@@ -107,9 +107,19 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
     null
   );
   const navigatedRef = useRef(false);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     router.prefetch('/');
+    const handlePageShow = () => {
+      navigatedRef.current = false;
+      setReturningToNormal(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    };
   }, [router]);
 
   const handleOpenManga = useCallback(
@@ -148,14 +158,22 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   const handleReturnToNormalComplete = useCallback(() => {
     if (navigatedRef.current) return;
     navigatedRef.current = true;
-    router.push('/');
+    startTransition(() => {
+      router.push('/');
+    });
+    // Hard fallback if soft client navigation stalls on slow networks / cache states
+    fallbackTimerRef.current = setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+        window.location.assign('/');
+      }
+    }, 1100);
   }, [router]);
 
   const aboutSeo = aboutBook ? getBookSeoProfile(aboutBook) : null;
 
   return (
     <div className="relative min-h-screen flex flex-col bg-[#05020b] text-indigo-50">
-      <CursedMangaScene />
+      <CursedMangaScene paused={returningToNormal} />
 
       {aboutBook && aboutSeo && (
         <div

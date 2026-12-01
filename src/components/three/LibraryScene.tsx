@@ -546,6 +546,7 @@ export default function LibraryScene({
             bookMat.dispose();
             moteMat.dispose();
             renderer?.dispose();
+            renderer?.forceContextLoss();
             if (renderer?.domElement.parentNode === container) {
               container.removeChild(renderer.domElement);
             }

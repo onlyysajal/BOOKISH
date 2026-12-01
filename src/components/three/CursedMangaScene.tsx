@@ -3,15 +3,24 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
+interface CursedMangaSceneProps {
+  paused?: boolean;
+}
+
 /**
  * Full-screen Three.js dark cursed anime domain background for /manga:
  * - Gnarled dark cursed trees framing both edges of the domain
  * - Falling twisted cursed branches drifting downward through mist
  * - Glowing bluish-purple and crimson cursed energy embers
- * - Pulsing dark domain torii/eclipse halo in the upper sky
+ * - Pulsing dark domain eclipse halo in the upper sky
  */
-export function CursedMangaScene() {
+export function CursedMangaScene({ paused = false }: CursedMangaSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(paused);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -19,6 +28,7 @@ export function CursedMangaScene() {
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const isMobile = width < 768;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#05020b');
@@ -30,7 +40,7 @@ export function CursedMangaScene() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: false,
         powerPreference: 'high-performance',
       });
@@ -38,14 +48,14 @@ export function CursedMangaScene() {
       return;
     }
 
-    const isMobile = width < 768;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
-    // Moody cursed lighting: indigo/violet rim + crimson core underglow
+    const disposables: Array<{ dispose: () => void }> = [];
+
     const ambient = new THREE.AmbientLight('#20103a', 1.15);
     scene.add(ambient);
 
@@ -65,47 +75,55 @@ export function CursedMangaScene() {
     const domainGroup = new THREE.Group();
     domainGroup.position.set(0, 2.8, -14);
 
-    const eclipseCore = new THREE.Mesh(
-      new THREE.CircleGeometry(4.2, 48),
-      new THREE.MeshBasicMaterial({ color: '#030107' })
-    );
-    domainGroup.add(eclipseCore);
+    const eclipseGeo = new THREE.CircleGeometry(4.2, 40);
+    const eclipseMat = new THREE.MeshBasicMaterial({ color: '#030107' });
+    disposables.push(eclipseGeo, eclipseMat);
+    domainGroup.add(new THREE.Mesh(eclipseGeo, eclipseMat));
 
+    const innerRingGeo = new THREE.RingGeometry(4.22, 4.55, 48);
     const innerRingMat = new THREE.MeshBasicMaterial({
       color: '#6366f1',
       transparent: true,
       opacity: 0.72,
       side: THREE.DoubleSide,
     });
-    const innerRing = new THREE.Mesh(new THREE.RingGeometry(4.22, 4.55, 64), innerRingMat);
+    disposables.push(innerRingGeo, innerRingMat);
+    const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
     domainGroup.add(innerRing);
 
+    const outerRingGeo = new THREE.RingGeometry(4.9, 5.1, 48);
     const outerRingMat = new THREE.MeshBasicMaterial({
       color: '#a855f7',
       transparent: true,
       opacity: 0.35,
       side: THREE.DoubleSide,
     });
-    const outerRing = new THREE.Mesh(new THREE.RingGeometry(4.9, 5.1, 64), outerRingMat);
+    disposables.push(outerRingGeo, outerRingMat);
+    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
     domainGroup.add(outerRing);
 
+    const runeRingGeo = new THREE.TorusGeometry(5.65, 0.05, 8, 40);
     const runeRingMat = new THREE.MeshBasicMaterial({
       color: '#dc2626',
       transparent: true,
       opacity: 0.28,
       wireframe: true,
     });
-    const runeRing = new THREE.Mesh(new THREE.TorusGeometry(5.65, 0.05, 8, 48), runeRingMat);
+    disposables.push(runeRingGeo, runeRingMat);
+    const runeRing = new THREE.Mesh(runeRingGeo, runeRingMat);
     domainGroup.add(runeRing);
 
     scene.add(domainGroup);
 
-    // Dark gnarled cursed trees along left and right edges
+    // Dark gnarled cursed trees along left and right edges (shared unit geometries)
     const barkMat = new THREE.MeshStandardMaterial({
       color: '#0e0717',
       roughness: 0.92,
       metalness: 0.08,
     });
+    const trunkUnitGeo = new THREE.CylinderGeometry(0.18, 0.45, 13, 7);
+    const limbUnitGeo = new THREE.CylinderGeometry(0.04, 0.14, 5.4, 6);
+    disposables.push(barkMat, trunkUnitGeo, limbUnitGeo);
 
     const treePositions: Array<{ x: number; z: number; scale: number; lean: number }> = [
       { x: -10.5, z: -2, scale: 1.25, lean: 0.14 },
@@ -119,20 +137,15 @@ export function CursedMangaScene() {
     const trees: THREE.Group[] = [];
     for (const cfg of treePositions) {
       const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18 * cfg.scale, 0.45 * cfg.scale, 13 * cfg.scale, 7),
-        barkMat
-      );
+      const trunk = new THREE.Mesh(trunkUnitGeo, barkMat);
+      trunk.scale.setScalar(cfg.scale);
       trunk.position.y = 1.5;
       trunk.rotation.z = cfg.lean;
       tree.add(trunk);
 
-      // Twisted secondary cursed limbs
       for (let b = 0; b < 4; b++) {
-        const limb = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04 * cfg.scale, 0.14 * cfg.scale, 5.4 * cfg.scale, 6),
-          barkMat
-        );
+        const limb = new THREE.Mesh(limbUnitGeo, barkMat);
+        limb.scale.setScalar(cfg.scale);
         const dir = b % 2 === 0 ? 1 : -1;
         limb.position.set(dir * 1.4 * cfg.scale, 2.2 + b * 1.35, (b - 1.5) * 0.35);
         limb.rotation.z = dir * (0.65 + b * 0.12);
@@ -146,7 +159,7 @@ export function CursedMangaScene() {
     }
 
     // Falling cursed tree branches tumbling from the sky
-    const fallingBranchCount = isMobile ? 20 : 34;
+    const fallingBranchCount = isMobile ? 16 : 28;
     const branchGeom = new THREE.CylinderGeometry(0.03, 0.085, 1.55, 5);
     const branchMat = new THREE.MeshStandardMaterial({
       color: '#1b102c',
@@ -154,6 +167,7 @@ export function CursedMangaScene() {
       emissiveIntensity: 0.55,
       roughness: 0.85,
     });
+    disposables.push(branchGeom, branchMat);
 
     interface FallingBranch {
       mesh: THREE.Mesh;
@@ -167,7 +181,7 @@ export function CursedMangaScene() {
     for (let i = 0; i < fallingBranchCount; i++) {
       const mesh = new THREE.Mesh(branchGeom, branchMat);
       const scale = 0.65 + (i % 5) * 0.22;
-      mesh.scale.set(scale, scale, scale);
+      mesh.scale.setScalar(scale);
       mesh.position.set(
         (Math.random() - 0.5) * 24,
         -8 + Math.random() * 20,
@@ -185,7 +199,7 @@ export function CursedMangaScene() {
     }
 
     // Floating / rising cursed energy embers (bluish-purple + crimson)
-    const emberCount = isMobile ? 160 : 280;
+    const emberCount = isMobile ? 110 : 200;
     const emberPositions = new Float32Array(emberCount * 3);
     const emberColors = new Float32Array(emberCount * 3);
     const palette = [
@@ -217,6 +231,7 @@ export function CursedMangaScene() {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
+    disposables.push(emberGeometry, emberMaterial);
     const embers = new THREE.Points(emberGeometry, emberMaterial);
     scene.add(embers);
 
@@ -241,10 +256,11 @@ export function CursedMangaScene() {
     let rafId = 0;
     let prevTime = performance.now();
     let lastFrameTime = 0;
-    const minFrameMs = isMobile ? 1000 / 30 : 1000 / 48;
+    const minFrameMs = isMobile ? 1000 / 30 : 1000 / 45;
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
+      if (pausedRef.current) return;
       if (now - lastFrameTime < minFrameMs) return;
       lastFrameTime = now;
 
@@ -252,7 +268,6 @@ export function CursedMangaScene() {
       prevTime = now;
       const elapsed = now * 0.001;
 
-      // Subtle cursed domain breathing
       const pulse = 1 + Math.sin(elapsed * 1.9) * 0.04;
       innerRing.scale.setScalar(pulse);
       outerRing.rotation.z = elapsed * 0.14;
@@ -262,12 +277,10 @@ export function CursedMangaScene() {
       cursedBlueLight.intensity = 26 + Math.sin(elapsed * 2.4) * 6;
       cursedVioletLight.intensity = 22 + Math.cos(elapsed * 2.1) * 5;
 
-      // Sway trees eerily
       trees.forEach((tree, idx) => {
         tree.rotation.z = Math.sin(elapsed * 0.7 + idx) * 0.025;
       });
 
-      // Falling cursed branches
       for (const b of fallingBranches) {
         b.mesh.position.y -= b.speedY * dt;
         b.mesh.position.x += (b.driftX + Math.sin(elapsed + b.mesh.position.y) * 0.25) * dt;
@@ -279,7 +292,6 @@ export function CursedMangaScene() {
         }
       }
 
-      // Rising cursed embers
       const posAttr = emberGeometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < emberCount; i++) {
         let y = posAttr.getY(i) + (0.65 + (i % 4) * 0.22) * dt;
@@ -305,12 +317,9 @@ export function CursedMangaScene() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('resize', handleResize);
-      branchGeom.dispose();
-      branchMat.dispose();
-      barkMat.dispose();
-      emberGeometry.dispose();
-      emberMaterial.dispose();
+      for (const d of disposables) d.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { startTransition, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -194,12 +194,26 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   );
   const [enteringManga, setEnteringManga] = useState(false);
   const navigatedToMangaRef = useRef(false);
+  const fallbackToMangaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Pre-warm /manga route and Manga Section voice audio lazily
   useEffect(() => {
     router.prefetch('/manga');
     preloadMangaSectionVoice();
+    const handlePageShow = () => {
+      navigatedToMangaRef.current = false;
+      setEnteringManga(false);
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      if (fallbackToMangaTimerRef.current) {
+        clearTimeout(fallbackToMangaTimerRef.current);
+      }
+    };
   }, [router]);
 
   // Open request popup automatically if user navigated to /#request-book
@@ -320,7 +334,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const handleEnterMangaComplete = useCallback(() => {
     if (navigatedToMangaRef.current) return;
     navigatedToMangaRef.current = true;
-    router.push('/manga');
+    startTransition(() => {
+      router.push('/manga');
+    });
+    fallbackToMangaTimerRef.current = setTimeout(() => {
+      if (typeof window !== 'undefined' && window.location.pathname !== '/manga') {
+        window.location.assign('/manga');
+      }
+    }, 1100);
   }, [router]);
 
   const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
@@ -331,7 +352,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         dayMode ? 'text-[#22150c]' : 'text-amber-50'
       }`}
     >
-      <LibraryScene dimmed={readMode} dayMode={dayMode} />
+      <LibraryScene dimmed={readMode} paused={enteringManga} dayMode={dayMode} />
 
       {/* Per-Book Theme About Modal */}
       {aboutBook && aboutTheme && (
