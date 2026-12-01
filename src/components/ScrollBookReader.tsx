@@ -50,9 +50,9 @@ interface ScrollBookReaderProps {
 }
 
 const THEME_FILTER: Record<ReadTheme, string> = {
-  ivory: 'brightness(0.99) contrast(1.02)',
-  sepia: 'sepia(0.38) brightness(0.94) contrast(0.98)',
-  midnight: 'invert(0.9) hue-rotate(180deg) brightness(0.92) contrast(1.04)',
+  ivory: 'brightness(1.01) contrast(1.14)',
+  sepia: 'sepia(0.24) brightness(0.98) contrast(1.14)',
+  midnight: 'invert(0.92) hue-rotate(180deg) brightness(0.98) contrast(1.16)',
 };
 
 export default function ScrollBookReader({
@@ -87,7 +87,10 @@ export default function ScrollBookReader({
   const [viewportEpoch, setViewportEpoch] = useState(0);
 
   const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [livePinchScale, setLivePinchScale] = useState(1);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; startZoom: number; pendingZoom: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   const [turnAnim, setTurnAnim] = useState<{
     key: number;
@@ -407,27 +410,42 @@ export default function ScrollBookReader({
         );
         const scale = Math.max(0.45, baseScale * zoom);
         const viewport = page.getViewport({ scale });
-        const dpr = isMobile
-          ? Math.min(window.devicePixelRatio || 1, 1.35)
-          : Math.min(window.devicePixelRatio || 1, 1.75);
 
-        // Render into offscreen canvas so existing page stays crisp until new page is 100% ready
+        // High-DPI supersampling for razor-sharp Hindi & English text visibility,
+        // safely capped at 2800px max dimension so mobile GPUs stay fast.
+        const rawDpr = window.devicePixelRatio || 1;
+        const targetDpr = Math.min(Math.max(rawDpr, isMobile ? 1.85 : 1.65), 2.5);
+        const maxDimCap = 2800;
+        const safeDpr = Math.min(
+          targetDpr,
+          maxDimCap / Math.max(1, viewport.width),
+          maxDimCap / Math.max(1, viewport.height)
+        );
+        const dpr = Math.max(1, safeDpr);
+
         const offscreen = document.createElement('canvas');
         offscreen.width = Math.floor(viewport.width * dpr);
         offscreen.height = Math.floor(viewport.height * dpr);
 
         const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
-        renderTask = page.render({ canvas: offscreen, viewport, transform });
+        renderTask = page.render({
+          canvas: offscreen,
+          viewport,
+          transform,
+          intent: 'display',
+        });
         await renderTask.promise;
         if (cancelled) return;
 
-        // Atomic swap onto visible canvas
+        // Atomic swap onto visible canvas with high-quality smoothing
         targetCanvas.width = offscreen.width;
         targetCanvas.height = offscreen.height;
         targetCanvas.style.width = `${Math.floor(viewport.width)}px`;
         targetCanvas.style.height = `${Math.floor(viewport.height)}px`;
         const ctx = targetCanvas.getContext('2d');
         if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(offscreen, 0, 0);
         }
         setHasFirstPaint(true);
@@ -649,6 +667,19 @@ export default function ScrollBookReader({
     await startSpeakingPage(currentPage);
   }, [speaking, stopSpeech, startSpeakingPage, currentPage]);
 
+  // Prevent native browser viewport pinch-zoom while pinching inside the book stage
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const preventBrowserPinch = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener('touchmove', preventBrowserPinch, { passive: false });
+    return () => el.removeEventListener('touchmove', preventBrowserPinch);
+  }, []);
+
   const handleTouchStart = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
       unlockAudio();
@@ -657,6 +688,17 @@ export default function ScrollBookReader({
           'Multi-finger screenshot gesture is blocked in BOOKISH Protected Mode.'
         );
         touchStartRef.current = null;
+        pinchRef.current = null;
+        setLivePinchScale(1);
+        return;
+      }
+      if (e.touches.length === 2) {
+        touchStartRef.current = null;
+        setDragOffsetX(0);
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        pinchRef.current = { dist, startZoom: zoom, pendingZoom: zoom };
         return;
       }
       if (e.touches.length === 1 && zoom <= 1.05) {
@@ -677,6 +719,19 @@ export default function ScrollBookReader({
         );
         return;
       }
+      if (e.touches.length === 2 && pinchRef.current) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ratio = dist / pinchRef.current.dist;
+        const nextZoom = Math.max(
+          0.75,
+          Math.min(2.8, +(pinchRef.current.startZoom * ratio).toFixed(2))
+        );
+        pinchRef.current.pendingZoom = nextZoom;
+        setLivePinchScale(nextZoom / zoom);
+        return;
+      }
       if (!touchStartRef.current || e.touches.length !== 1 || zoom > 1.05) {
         return;
       }
@@ -691,6 +746,13 @@ export default function ScrollBookReader({
 
   const handleTouchEnd = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
+      if (pinchRef.current && e.touches.length < 2) {
+        const finalZoom = pinchRef.current.pendingZoom;
+        pinchRef.current = null;
+        setLivePinchScale(1);
+        setZoom(finalZoom);
+        return;
+      }
       if (!touchStartRef.current || zoom > 1.05) {
         setDragOffsetX(0);
         touchStartRef.current = null;
@@ -716,7 +778,7 @@ export default function ScrollBookReader({
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const delta = e.deltaY < 0 ? 0.14 : -0.14;
-        setZoom((z) => Math.max(0.75, Math.min(2.4, +(z + delta).toFixed(2))));
+        setZoom((z) => Math.max(0.75, Math.min(2.8, +(z + delta).toFixed(2))));
         return;
       }
       if (zoom > 1.05) return;
@@ -1146,6 +1208,7 @@ export default function ScrollBookReader({
             )}
 
             <div
+              ref={stageRef}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -1182,9 +1245,11 @@ export default function ScrollBookReader({
               <div
                 style={{
                   transform:
-                    dragOffsetX !== 0
-                      ? `translate3d(${dragOffsetX}px, 0, 0)`
-                      : undefined,
+                    livePinchScale !== 1
+                      ? `scale(${livePinchScale})`
+                      : dragOffsetX !== 0
+                        ? `translate3d(${dragOffsetX}px, 0, 0)`
+                        : undefined,
                 }}
                 className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border ${bookTheme.panelBorder} bg-[#16100b]/95 shadow-2xl shadow-black/80 transition-transform duration-150 ${
                   focusMode ? 'p-0.5 sm:p-1.5' : 'p-1.5 sm:p-3'
@@ -1276,7 +1341,7 @@ export default function ScrollBookReader({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() =>
-                  setZoom((z) => Math.min(2.4, +(z + 0.15).toFixed(2)))
+                  setZoom((z) => Math.min(2.8, +(z + 0.15).toFixed(2)))
                 }
                 className="rounded-full p-1.5 text-amber-200 hover:bg-amber-500/20"
               >
@@ -1380,7 +1445,7 @@ export default function ScrollBookReader({
                     More Books in This Shelf
                   </h3>
                   <Link
-                    href="/#contact-section"
+                    href="/#request-book"
                     className="text-xs font-medium text-amber-300 hover:underline"
                   >
                     Request a book →

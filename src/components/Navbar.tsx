@@ -9,6 +9,7 @@ interface NavbarProps {
   dayMode?: boolean;
   onToggleReadMode?: () => void;
   onToggleDayMode?: () => void;
+  onOpenRequestModal?: () => void;
 }
 
 export default function Navbar({
@@ -17,6 +18,7 @@ export default function Navbar({
   dayMode = false,
   onToggleReadMode,
   onToggleDayMode,
+  onOpenRequestModal,
 }: NavbarProps) {
   return (
     <header
@@ -105,17 +107,32 @@ export default function Navbar({
             </button>
           )}
 
-          <a
-            href="#request-book"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-              dayMode
-                ? 'border-amber-800/30 bg-[#2b1a0e] text-amber-50 hover:bg-[#3d2515]'
-                : 'border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
-            }`}
-          >
-            <MailPlus className="h-3.5 w-3.5 text-amber-400" />
-            <span>Request Book</span>
-          </a>
+          {onOpenRequestModal ? (
+            <button
+              type="button"
+              onClick={onOpenRequestModal}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                dayMode
+                  ? 'border-amber-800/30 bg-[#2b1a0e] text-amber-50 hover:bg-[#3d2515]'
+                  : 'border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+              }`}
+            >
+              <MailPlus className="h-3.5 w-3.5 text-amber-400" />
+              <span>Request Book</span>
+            </button>
+          ) : (
+            <Link
+              href="/#request-book"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                dayMode
+                  ? 'border-amber-800/30 bg-[#2b1a0e] text-amber-50 hover:bg-[#3d2515]'
+                  : 'border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+              }`}
+            >
+              <MailPlus className="h-3.5 w-3.5 text-amber-400" />
+              <span>Request Book</span>
+            </Link>
+          )}
         </nav>
       </div>
     </header>

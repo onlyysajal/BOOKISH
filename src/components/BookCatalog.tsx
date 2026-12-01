@@ -181,10 +181,18 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [readMode, setReadMode] = useState(false);
   const [dayMode, setDayMode] = useState(false);
+  const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [aboutBook, setAboutBook] = useState<Book | null>(null);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  // Open request popup automatically if user navigated to /#request-book
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#request-book') {
+      queueMicrotask(() => setRequestModalOpen(true));
+    }
+  }, []);
 
   // Pre-warm pdfjs-dist chunk lazily after initial mount so opening any book is instant
   useEffect(() => {
@@ -375,6 +383,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         dayMode={dayMode}
         onToggleReadMode={() => setReadMode((v) => !v)}
         onToggleDayMode={() => setDayMode((v) => !v)}
+        onOpenRequestModal={() => setRequestModalOpen(true)}
+      />
+
+      {/* Popup modal shown only when user clicks Request Book */}
+      <RequestBookSection
+        isOpen={requestModalOpen}
+        onClose={() => setRequestModalOpen(false)}
+        dayMode={dayMode}
       />
 
       <main className="relative z-10 flex-1">
@@ -507,9 +523,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
             </div>
           </div>
         </section>
-
-        {/* Top Contact & Request Book Section */}
-        <RequestBookSection dayMode={dayMode} />
 
         {/* Featured Curated Shelf */}
         {selectedCategory === 'All' && !query.trim() && (
@@ -657,12 +670,13 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 >
                   Reset Filters
                 </button>
-                <a
-                  href="#contact-section"
+                <button
+                  type="button"
+                  onClick={() => setRequestModalOpen(true)}
                   className="rounded-full bg-amber-400 px-4 py-2 text-xs font-semibold text-stone-950 hover:bg-amber-300"
                 >
                   Request This Book
-                </a>
+                </button>
               </div>
             </div>
           ) : (

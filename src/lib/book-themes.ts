@@ -38,7 +38,7 @@ const CATEGORY_THEMES: Record<string, Omit<BookTheme, 'aboutSummary'>> = {
     readingFocusHint:
       'Use Focus Zoom (Ctrl+Wheel or +) to inspect charts and tables sharply.',
   },
-  Biography: {
+  'Biography & History': {
     name: 'Heritage Crimson',
     accentHex: '#f43f5e',
     secondaryHex: '#d97706',
@@ -49,6 +49,42 @@ const CATEGORY_THEMES: Record<string, Omit<BookTheme, 'aboutSummary'>> = {
     badgeText: 'text-rose-200',
     readingFocusHint:
       'Turn pages right-to-left to journey through this life story.',
+  },
+  'Business & Entrepreneurship': {
+    name: 'Executive Gold',
+    accentHex: '#f59e0b',
+    secondaryHex: '#0f766e',
+    bgGradient:
+      'radial-gradient(ellipse at top, rgba(146, 64, 14, 0.3), rgba(15, 23, 42, 0.42), #090807)',
+    panelBorder: 'border-amber-400/25',
+    badgeBg: 'bg-amber-500/15',
+    badgeText: 'text-amber-200',
+    readingFocusHint:
+      'Use Pinch Zoom or Full Screen mode to study frameworks cleanly.',
+  },
+  'Literature & Stories': {
+    name: 'Velvet Ink',
+    accentHex: '#c084fc',
+    secondaryHex: '#db2777',
+    bgGradient:
+      'radial-gradient(ellipse at top, rgba(88, 28, 135, 0.32), rgba(24, 16, 28, 0.42), #09070b)',
+    panelBorder: 'border-purple-400/25',
+    badgeBg: 'bg-purple-500/15',
+    badgeText: 'text-purple-200',
+    readingFocusHint:
+      'Pair with Ambient Music for an immersive storybook session.',
+  },
+  'Health & Lifestyle': {
+    name: 'Botanical Sage',
+    accentHex: '#34d399',
+    secondaryHex: '#059669',
+    bgGradient:
+      'radial-gradient(ellipse at top, rgba(6, 78, 59, 0.3), rgba(14, 24, 20, 0.42), #070b09)',
+    panelBorder: 'border-emerald-400/25',
+    badgeBg: 'bg-emerald-500/15',
+    badgeText: 'text-emerald-200',
+    readingFocusHint:
+      'Use Day or Sepia theme for bright, comfortable daytime reading.',
   },
   'Self Development': {
     name: 'Amber Catalyst',

@@ -35,16 +35,16 @@ export interface BookSeoProfile {
 }
 
 const CATEGORY_SLUG_MAP: Record<string, string> = {
-  'General Library': 'general-library',
-  'New Arrivals': 'new-arrivals',
-  'New Arrivals II': 'new-arrivals-2',
-  'Network Marketing': 'network-marketing',
-  'Stock Market & Finance': 'stock-market-finance',
   'Self Development': 'self-development',
-  Biography: 'biography',
+  'Stock Market & Finance': 'stock-market-finance',
+  'Business & Entrepreneurship': 'business-entrepreneurship',
+  'Network Marketing': 'network-marketing',
   'Meditation & Spirituality': 'meditation-spirituality',
+  'Biography & History': 'biography-history',
   'Mental Health & Mind': 'mental-health-mind',
-  Miscellaneous: 'miscellaneous',
+  'Literature & Stories': 'literature-stories',
+  'Health & Lifestyle': 'health-lifestyle',
+  'General Wisdom': 'general-wisdom',
 };
 
 export function getCategorySlug(categoryName: string): string {
@@ -61,58 +61,74 @@ const CATEGORY_DETAILS: Record<
   string,
   Omit<CategorySeoInfo, 'name' | 'slug'>
 > = {
-  'General Library': {
-    headline: 'Hindi & Bilingual Self-Help, Classics, Business & Philosophy Books',
+  'General Wisdom': {
+    headline: 'Hindi & Bilingual Wisdom, Classics & Knowledge Books',
     summary:
-      'Explore the core BOOKISH General Library shelf featuring hundreds of popular Hindi and English books on personal mastery, wealth building, communication, Indian heritage, and timeless world literature—all readable online in scroll-friendly Read Mode.',
+      'Explore the BOOKISH General Wisdom shelf featuring curated Hindi and English books on practical knowledge, communication, daily philosophy, and timeless insights—all readable online in Full Screen and Focus Zoom.',
     highlights: [
-      'Includes global bestsellers translated into Hindi alongside classic Indian literature.',
-      'Covers habits, wealth psychology, communication, epics, and historical biographies.',
-      'Readable directly in-browser with Focus Zoom, Ambient Music, and Talk-to-Speech.',
+      'Wide selection of Hindi and bilingual non-fiction and practical guides.',
+      'Covers everyday wisdom, general knowledge, communication, and life skills.',
+      'Readable directly in-browser with Pinch Zoom, Ambient Music, and Talk-to-Speech.',
     ],
     faqs: [
       {
-        question: 'What books are available in the BOOKISH General Library?',
+        question: 'What books are available in the BOOKISH General Wisdom section?',
         answer:
-          'The General Library features 260+ Hindi and bilingual books covering personal development, finance, communication, history, epics, and classic fiction.',
+          'General Wisdom features curated Hindi and bilingual titles covering practical life skills, philosophy, communication, and foundational knowledge.',
       },
       {
-        question: 'Can I read General Library books online on mobile and desktop?',
+        question: 'Can I read General Wisdom books online on mobile and desktop?',
         answer:
-          'Yes. Every book has its own dedicated page with right-to-left page turning, Focus Zoom Mode, Day/Sepia/Night paper themes, and Talk-to-Speech narration.',
-      },
-    ],
-  },
-  'New Arrivals': {
-    headline: 'Newly Added Hindi & English E-Books on BOOKISH',
-    summary:
-      'Browse the latest curated additions to the BOOKISH library, spanning entrepreneurship, spiritual wisdom, productivity, and modern leadership titles formatted for instant online reading.',
-    highlights: [
-      'Recently indexed additions ready for immediate browser reading.',
-      'Includes Hindi editions of modern personal growth and business guides.',
-      'Paired with per-book themes, summaries, and Talk-to-Speech support.',
-    ],
-    faqs: [
-      {
-        question: 'How often are New Arrivals updated on BOOKISH?',
-        answer:
-          'New Arrivals showcases newly curated titles added from the archive and reader book requests.',
+          'Yes. Every book has its own dedicated page with right-to-left page turning, pinch-to-zoom, Full Screen mode, and Talk-to-Speech narration.',
       },
     ],
   },
-  'New Arrivals II': {
-    headline: 'Latest Expanded Book Collection on BOOKISH',
+  'Business & Entrepreneurship': {
+    headline: 'Business Strategy, Startups, Leadership & Marketing Books',
     summary:
-      'Discover the second wave of newly curated titles in BOOKISH, featuring actionable guides on mindset, practical skills, and inspiring life lessons.',
+      'Discover actionable books on entrepreneurship, digital marketing, SEO, sales psychology, leadership, and corporate Chanakya strategy in Hindi and English on BOOKISH.',
     highlights: [
-      'Handpicked titles expanding the Hindi and bilingual digital shelf.',
-      'Instant serverless streaming with zero app installation needed.',
+      'Covers startup stories, business ideas, digital & affiliate marketing, and sales mastery.',
+      'Includes Indian leadership classics and management playbooks.',
+      'Crisp zoomed reading for charts and business frameworks.',
     ],
     faqs: [
       {
-        question: 'What is included in New Arrivals II?',
+        question: 'Which Business & Entrepreneurship books are on BOOKISH?',
         answer:
-          'New Arrivals II brings together newly indexed Hindi and English editions for self-growth, leadership, and everyday wisdom.',
+          'BOOKISH offers 26 curated books on business ideas, startup journeys, leadership, SEO, digital marketing, and management in Hindi and English.',
+      },
+    ],
+  },
+  'Literature & Stories': {
+    headline: 'Classic Novels, Short Stories & Literary Works in Hindi',
+    summary:
+      'Enjoy timeless stories, classic Hindi novels by Munshi Premchand, allegorical fiction, poetry, and imaginative tales presented for immersive online reading on BOOKISH.',
+    highlights: [
+      'Includes beloved literary classics, short story collections, and novels.',
+      'Smooth right-to-left page turns with paper sound effects.',
+    ],
+    faqs: [
+      {
+        question: 'Can I read Hindi storybooks and novels online on BOOKISH?',
+        answer:
+          'Yes. Literature & Stories brings together classic Hindi novels, short stories, and literary translations readable right in your browser.',
+      },
+    ],
+  },
+  'Health & Lifestyle': {
+    headline: 'Health Management, Wellness & Practical Lifestyle Guides',
+    summary:
+      'Explore practical guides on everyday health management, diabetes awareness, body language, study skills, and spoken English in clear Hindi and English editions.',
+    highlights: [
+      'Actionable wellness, study technique, and communication handbooks.',
+      'Accessible in Day, Sepia, and Night reading themes.',
+    ],
+    faqs: [
+      {
+        question: 'What topics are covered in Health & Lifestyle?',
+        answer:
+          'This section includes books on holistic health management, diabetes care, body language, and practical learning skills.',
       },
     ],
   },
@@ -128,7 +144,7 @@ const CATEGORY_DETAILS: Record<
       {
         question: 'Which Network Marketing books can I read on BOOKISH?',
         answer:
-          'BOOKISH hosts 13 Network Marketing books in Hindi covering presentation skills, team leadership, and relationship-driven growth.',
+          'BOOKISH hosts 22 Network Marketing books in Hindi covering presentation skills, team leadership, and relationship-driven growth.',
       },
     ],
   },
@@ -138,23 +154,23 @@ const CATEGORY_DETAILS: Record<
       'Master equity investing, technical chart analysis, wealth compounding, and investor psychology with curated Hindi Stock Market and Finance books on BOOKISH.',
     highlights: [
       'Covers technical analysis, fundamental investing principles, and market discipline.',
-      'Focus Zoom Mode lets you zoom sharply up to 240% on financial charts and tables.',
+      'Pinch Zoom & Full Screen Mode let you inspect financial charts sharply.',
     ],
     faqs: [
       {
         question: 'Are there Hindi Stock Market books for beginners on BOOKISH?',
         answer:
-          'Yes. The Stock Market & Finance shelf includes beginner-friendly Hindi books on share market basics, technical analysis, and long-term investing.',
+          'Yes. The Stock Market & Finance shelf includes 43 Hindi books on share market basics, technical analysis, mutual funds, and wealth creation.',
       },
     ],
   },
   'Self Development': {
     headline: 'Self Development, Mindset & Habit Mastery Books',
     summary:
-      'Build lasting discipline, emotional resilience, goal clarity, and peak daily habits with curated Self Development books available to read online on BOOKISH.',
+      'Build lasting discipline, emotional resilience, goal clarity, and peak daily habits with 59 curated Self Development books available to read online on BOOKISH.',
     highlights: [
       'Actionable frameworks for confidence, time mastery, and positive thinking.',
-      'Supports Focus Mode, Sepia/Night themes, and continuous audio reading.',
+      'Supports Full Screen Focus Mode, Sepia/Night themes, and Talk-to-Speech.',
     ],
     faqs: [
       {
@@ -164,26 +180,26 @@ const CATEGORY_DETAILS: Record<
       },
     ],
   },
-  Biography: {
-    headline: 'Inspiring Biographies & Entrepreneurial Life Stories',
+  'Biography & History': {
+    headline: 'Inspiring Biographies & Historical Chronicles',
     summary:
-      'Read compelling life journeys of visionaries, innovators, and historical leaders in Hindi and English biographies on BOOKISH.',
+      'Read compelling life journeys of scientists, entrepreneurs, freedom fighters, and ancient leaders alongside world history classics on BOOKISH.',
     highlights: [
-      'Real-world lessons on perseverance, leadership, and nation/enterprise building.',
+      'Real-world lessons on perseverance, leadership, and historical turning points.',
       'Presented in the Heritage Crimson reading theme for immersive storytelling.',
     ],
     faqs: [
       {
-        question: 'Can I read Hindi biographies online on BOOKISH?',
+        question: 'Can I read Hindi biographies and history books online on BOOKISH?',
         answer:
-          'Yes. You can read full Hindi biographies directly in your browser with right-to-left page turning and Talk-to-Speech.',
+          'Yes. You can read 21 full Hindi biographies and history titles directly in your browser with right-to-left page turning and Talk-to-Speech.',
       },
     ],
   },
   'Meditation & Spirituality': {
     headline: 'Meditation, Mindfulness & Spiritual Wisdom Books',
     summary:
-      'Explore inner stillness, conscious living, Vedic philosophy, and mindfulness practices with curated Meditation & Spirituality books on BOOKISH.',
+      'Explore inner stillness, conscious living, Vedic philosophy, Ramayana, Gita, and mindfulness practices with curated Meditation & Spirituality books on BOOKISH.',
     highlights: [
       'Calm Sacred Lotus theme with optional continuous ambient reading music.',
       'Ideal for reflective evening reading in Warm Sepia or Night mode.',
@@ -192,39 +208,23 @@ const CATEGORY_DETAILS: Record<
       {
         question: 'Does BOOKISH offer Meditation and Spirituality books in Hindi?',
         answer:
-          'Yes. BOOKISH includes spiritual and meditation classics in Hindi designed for serene, distraction-free reading.',
+          'Yes. BOOKISH includes 28 spiritual and meditation classics in Hindi designed for serene, distraction-free reading.',
       },
     ],
   },
   'Mental Health & Mind': {
     headline: 'Mental Health, Subconscious Mind & Emotional Clarity Books',
     summary:
-      'Understand stress management, cognitive habits, emotional balance, and the power of the human mind with curated Mental Health & Mind books on BOOKISH.',
+      'Understand stress management, subconscious conditioning, emotional balance, and the power of the human mind with curated Mental Health & Mind books on BOOKISH.',
     highlights: [
-      'Practical insights into focus, anxiety relief, and mental resilience.',
+      'Practical insights into focus, anxiety relief, memory, and mental resilience.',
       'Pairs smoothly with ambient background music and Talk-to-Speech listening.',
     ],
     faqs: [
       {
         question: 'What books are in the Mental Health & Mind category?',
         answer:
-          'This shelf features books focused on human psychology, mental wellness, subconscious conditioning, and emotional strength.',
-      },
-    ],
-  },
-  Miscellaneous: {
-    headline: 'Special Interest & Diverse Curated Reads on BOOKISH',
-    summary:
-      'Discover unique special-interest guides, general knowledge titles, and rare reads outside standard genres in the BOOKISH Miscellaneous shelf.',
-    highlights: [
-      'Diverse standalone guides and practical handbooks.',
-      'Accessible online across mobile, tablet, and desktop browsers.',
-    ],
-    faqs: [
-      {
-        question: 'What kind of books are in the Miscellaneous shelf?',
-        answer:
-          'The Miscellaneous shelf houses unique standalone guides and special-interest Hindi and English titles.',
+          'This shelf features 18 books focused on human psychology, mental wellness, subconscious conditioning, and emotional strength.',
       },
     ],
   },

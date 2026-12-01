@@ -3,30 +3,74 @@ import path from 'node:path';
 
 const ROOT_FOLDER_ID = '1MbyTqRDwNcoWme2jYMucgLWDTRhEqGCk';
 
-const CATEGORY_LABELS = {
-  General: 'General Library',
-  'BIOGRAPHY': 'Biography',
+const FOLDER_CATEGORY_HINTS = {
+  BIOGRAPHY: 'Biography & History',
   'MEDITATION SPIRITUALITY': 'Meditation & Spirituality',
   'MENTAL HEALTH HUMAN BRAIN': 'Mental Health & Mind',
-  'MISCELLANEOUS': 'Miscellaneous',
   'NETWORK MARKETING': 'Network Marketing',
-  'NEW BOOK UPDATE 2': 'New Arrivals II',
-  'NEW BOOKS UPDATE': 'New Arrivals',
   'SELF DEVELOPMENT': 'Self Development',
   'STOCK MARKET': 'Stock Market & Finance',
 };
 
+const SUBJECT_RULES = [
+  {
+    category: 'Stock Market & Finance',
+    pattern:
+      /stock|share|शेयर|स्टॉक|mutual\s*fund|म्यूचुअल|buffett|graham|darvas|निकोलस|technical analysis|invest|निवेश|rich dad|ameer|अमीर|babylon|wealth|money|paisa|पैसा|dhan|धन|daulat|दौलत|crore|करोड़|financial|trading|निवेशकों/i,
+  },
+  {
+    category: 'Network Marketing',
+    pattern:
+      /network\s*marketing|नेटवर्क\s*मार्केटिंग|45\s*second|mlm|21st\s*century|sawal\s*hi\s*jawab|सवाल\s*ही\s*जवाब/i,
+  },
+  {
+    category: 'Business & Entrepreneurship',
+    pattern:
+      /business|व्यापार|startup|entrepreneur|ratan tata|google|seo|affiliate|digital|marketing|sales|selling|सेलिंग|copywrit|corporate|chanakya|kautilya|kauitilya|earthshastra|arthashastra|leadership|presentation|management|ronnie|स्कूवाला|रश्मि बंसल|rashmi/i,
+  },
+  {
+    category: 'Biography & History',
+    pattern:
+      /einstein|carnegie|ashoka|benjamin franklin|atmakatha|आत्मकथा|bhagat singh|jail diary|chandragupta|chandragupt|dhirubhai|धीरुभाई|gandhi|vivekananda|विवेकानंद|ajadi|आजादी|history|इतिहास|sapiens|सेपियनस|भूगोल|सियालकोट|सोने की चिड़िया|लुटेरे अंग्रेज|biography/i,
+  },
+  {
+    category: 'Meditation & Spirituality',
+    pattern:
+      /ramayana|रामायण|gita|गीता|krishna|कृष्ण|bhakti|dhyaan|ध्यान|meditation|chetna|चेतना|atmanubhuti|आत्मानुभूति|samadhi|समाधि|osho|ओशो|sambhog|संभोग|spirit|आत्मा|aatma|सन्यासी|sanyasi|monk|ved|वेद|karma|कर्म|bhagya|भाग्य/i,
+  },
+  {
+    category: 'Mental Health & Mind',
+    pattern:
+      /subconscious|mind|माइंड|mann|मन|brain|mental|chinta|चिंता|stress|anand|आनंद|happiness|memory|स्मरण|forgiveness|mafi|मनोविज्ञान|psychology|thought|विचार|as a man thinketh|all is well/i,
+  },
+  {
+    category: 'Literature & Stories',
+    pattern:
+      /godan|गोदान|premchand|प्रेमचंद|animal farm|aanandmath|anandmath|kahani|कहानी|kahaniyan|कहानियां|कथा|katha|kavitayen|कविता|centauri|mafia|माफिया|novel|story|stories|बैलों/i,
+  },
+  {
+    category: 'Health & Lifestyle',
+    pattern:
+      /health|diabetes|yoga|योग|body language|speak english|स्पीक इंग्लिश|marks|पढ़ना|padhna|aalsi logon/i,
+  },
+  {
+    category: 'Self Development',
+    pattern:
+      /rules for life|habits|आदतें|adatein|zindagi|जिंदगी|safalta|सफलता|success|सफल|सक्सेस|kamyabi|कामयाबी|atmavishwas|aatm-vishwas|आत्मविश्वास|confidence|bolne ki kala|vani|communication|samay|समय|time|badi soch|soch|सोच|napoleon hill|नेपोलियन|prerna|प्रेरणा|smart|best|message to garcia|unposted|apreshit|commandments|fish|har din|himmat|हिम्मत|रुक जाना|चीज किसने|cheese|मुश्किल|kamyab|रहस्य|rahasya|secret|forge your future|family wisdom/i,
+  },
+];
+
 const SPINE_PALETTES = [
-  '#7c2d12', // burnt umber
-  '#1e3a5f', // midnight navy
-  '#14532d', // forest emerald
-  '#581c87', // royal plum
-  '#7f1d1d', // crimson leather
-  '#78350f', // antique cognac
-  '#312e81', // deep indigo
-  '#3f3f46', // charcoal cloth
-  '#0f4c5c', // deep teal
-  '#5c3a21', // chestnut
+  '#7c2d12',
+  '#1e3a5f',
+  '#14532d',
+  '#581c87',
+  '#7f1d1d',
+  '#78350f',
+  '#312e81',
+  '#3f3f46',
+  '#0f4c5c',
+  '#5c3a21',
 ];
 
 function decodeHtml(str) {
@@ -45,7 +89,6 @@ function cleanBookTitle(rawFilename) {
   name = name.replace(/\(\d+\)$/, '');
   name = name.replace(/_/g, ' ');
   name = name.replace(/\s+/g, ' ').trim();
-  // Clean common suffix clutter like " - Hindi (Hindi Edition)" -> keep readable
   name = name.replace(/\s*\(Hindi Edition\)\s*/gi, ' (Hindi)').trim();
   name = name.replace(/\s*\(Hindi\)\s*\(Hindi\)/gi, ' (Hindi)').trim();
   return name || rawFilename;
@@ -83,6 +126,19 @@ function detectLanguage(title) {
   if (hasDevanagari) return 'Hindi';
   if (/hindi/i.test(title)) return 'Hindi';
   return 'English / Hindi';
+}
+
+function classifyBook(title, fileName, rawFolder) {
+  if (FOLDER_CATEGORY_HINTS[rawFolder]) {
+    return FOLDER_CATEGORY_HINTS[rawFolder];
+  }
+  const haystack = `${title} ${fileName}`;
+  for (const rule of SUBJECT_RULES) {
+    if (rule.pattern.test(haystack)) {
+      return rule.category;
+    }
+  }
+  return 'General Wisdom';
 }
 
 async function parseEmbeddedFolder(id) {
@@ -131,7 +187,6 @@ async function main() {
 
   await walk(ROOT_FOLDER_ID, []);
 
-  // Deduplicate by Drive file ID
   const seenIds = new Set();
   const uniqueFiles = rawFiles.filter((f) => {
     if (seenIds.has(f.id)) return false;
@@ -143,7 +198,7 @@ async function main() {
   const books = uniqueFiles.map((file, index) => {
     const title = cleanBookTitle(file.fileName);
     const slug = makeSlug(title, file.id, usedSlugs);
-    const category = CATEGORY_LABELS[file.rawCategory] || file.rawCategory;
+    const category = classifyBook(title, file.fileName, file.rawCategory);
     const spineColor = SPINE_PALETTES[index % SPINE_PALETTES.length];
     return {
       id: file.id,
@@ -156,13 +211,15 @@ async function main() {
     };
   });
 
-  // Sort alphabetically by title (with General/categories preserved)
   books.sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
 
   const outPath = path.join(process.cwd(), 'src', 'data', 'books.json');
   await fs.mkdir(path.dirname(outPath), { recursive: true });
   await fs.writeFile(outPath, JSON.stringify(books, null, 2), 'utf8');
-  console.log(`Synced ${books.length} books to ${outPath}`);
+
+  const counts = {};
+  for (const b of books) counts[b.category] = (counts[b.category] || 0) + 1;
+  console.log(`Synced & categorized ${books.length} books:`, counts);
 }
 
 main().catch((err) => {
