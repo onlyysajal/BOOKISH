@@ -366,7 +366,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                Sajal Srivastava&apos;s Classic Digital Library
+                BOOKISH Digital Reading Sanctuary
               </div>
 
               <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.3rem] lg:leading-[1.08]">
@@ -604,7 +604,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 No matching books found on the shelves
               </p>
               <p className="mt-2 text-sm opacity-75">
-                Request this book in the contact form above or call 8808987671.
+                Submit the book name in the request form above and we will add it to the archive.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button
@@ -676,11 +676,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         }`}
       >
         <p>
-          BOOKISH • Owner: <strong>Sajal Srivastava</strong> • Contact:{' '}
-          <a href="tel:8808987671" className="text-amber-500 font-semibold hover:underline">
-            8808987671
-          </a>{' '}
-          • Built with Next.js &amp; Three.js
+          BOOKISH — 3D Interactive Serverless Digital Library &amp; Protected Reader • Built with Next.js &amp; Three.js
         </p>
       </footer>
     </div>

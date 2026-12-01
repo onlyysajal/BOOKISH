@@ -12,7 +12,6 @@ import {
   Minimize2,
   Moon,
   Music,
-  Phone,
   ShieldAlert,
   Speech,
   Sun,
@@ -822,14 +821,14 @@ export default function ScrollBookReader({
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-xs text-amber-200/80">
                 <span>
-                  Owner: <strong className="text-amber-50">Sajal Srivastava</strong>
+                  Curated in <strong className="text-amber-50">BOOKISH Digital Library</strong>
                 </span>
-                <a
-                  href="tel:8808987671"
-                  className="inline-flex items-center gap-1 text-amber-300 hover:underline"
+                <Link
+                  href="/#request-book"
+                  className="text-amber-300 hover:underline"
                 >
-                  <Phone className="h-3 w-3" /> 8808987671
-                </a>
+                  Request another book →
+                </Link>
               </div>
             </div>
           </div>
@@ -1177,7 +1176,7 @@ export default function ScrollBookReader({
                     className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-16 overflow-hidden opacity-[0.06]"
                   >
                     <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
-                      BOOKISH • SAJAL SRIVASTAVA
+                      BOOKISH • DIGITAL LIBRARY
                     </span>
                     <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
                       PROTECTED • NO SCREENSHOT
@@ -1301,7 +1300,7 @@ export default function ScrollBookReader({
                   {bookTheme.name} Theme • About This Book
                 </span>
                 <span className="text-xs text-amber-300/75">
-                  Curated by Sajal Srivastava • 8808987671
+                  BOOKISH Protected Reader
                 </span>
               </div>
               <p className="mt-3 text-xs sm:text-sm leading-relaxed text-amber-100/85">

@@ -1,0 +1,657 @@
+import type { Book } from '@/lib/books';
+
+export const SITE_NAME = 'BOOKISH';
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://bookish.vercel.app'
+).replace(/\/+$/, '');
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface CategorySeoInfo {
+  name: string;
+  slug: string;
+  headline: string;
+  summary: string;
+  highlights: string[];
+  faqs: FaqItem[];
+}
+
+export interface BookSeoProfile {
+  cleanCoreTitle: string;
+  detectedAuthor: string | null;
+  shortAnswer: string;
+  summary: string;
+  takeaways: string[];
+  keywords: string[];
+  faqs: FaqItem[];
+}
+
+const CATEGORY_SLUG_MAP: Record<string, string> = {
+  'General Library': 'general-library',
+  'New Arrivals': 'new-arrivals',
+  'New Arrivals II': 'new-arrivals-2',
+  'Network Marketing': 'network-marketing',
+  'Stock Market & Finance': 'stock-market-finance',
+  'Self Development': 'self-development',
+  Biography: 'biography',
+  'Meditation & Spirituality': 'meditation-spirituality',
+  'Mental Health & Mind': 'mental-health-mind',
+  Miscellaneous: 'miscellaneous',
+};
+
+export function getCategorySlug(categoryName: string): string {
+  return (
+    CATEGORY_SLUG_MAP[categoryName] ||
+    categoryName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+  );
+}
+
+const CATEGORY_DETAILS: Record<
+  string,
+  Omit<CategorySeoInfo, 'name' | 'slug'>
+> = {
+  'General Library': {
+    headline: 'Hindi & Bilingual Self-Help, Classics, Business & Philosophy Books',
+    summary:
+      'Explore the core BOOKISH General Library shelf featuring hundreds of popular Hindi and English books on personal mastery, wealth building, communication, Indian heritage, and timeless world literature—all readable online in scroll-friendly Read Mode.',
+    highlights: [
+      'Includes global bestsellers translated into Hindi alongside classic Indian literature.',
+      'Covers habits, wealth psychology, communication, epics, and historical biographies.',
+      'Readable directly in-browser with Focus Zoom, Ambient Music, and Talk-to-Speech.',
+    ],
+    faqs: [
+      {
+        question: 'What books are available in the BOOKISH General Library?',
+        answer:
+          'The General Library features 260+ Hindi and bilingual books covering personal development, finance, communication, history, epics, and classic fiction.',
+      },
+      {
+        question: 'Can I read General Library books online on mobile and desktop?',
+        answer:
+          'Yes. Every book has its own dedicated page with right-to-left page turning, Focus Zoom Mode, Day/Sepia/Night paper themes, and Talk-to-Speech narration.',
+      },
+    ],
+  },
+  'New Arrivals': {
+    headline: 'Newly Added Hindi & English E-Books on BOOKISH',
+    summary:
+      'Browse the latest curated additions to the BOOKISH library, spanning entrepreneurship, spiritual wisdom, productivity, and modern leadership titles formatted for instant online reading.',
+    highlights: [
+      'Recently indexed additions ready for immediate browser reading.',
+      'Includes Hindi editions of modern personal growth and business guides.',
+      'Paired with per-book themes, summaries, and Talk-to-Speech support.',
+    ],
+    faqs: [
+      {
+        question: 'How often are New Arrivals updated on BOOKISH?',
+        answer:
+          'New Arrivals showcases newly curated titles added from the archive and reader book requests.',
+      },
+    ],
+  },
+  'New Arrivals II': {
+    headline: 'Latest Expanded Book Collection on BOOKISH',
+    summary:
+      'Discover the second wave of newly curated titles in BOOKISH, featuring actionable guides on mindset, practical skills, and inspiring life lessons.',
+    highlights: [
+      'Handpicked titles expanding the Hindi and bilingual digital shelf.',
+      'Instant serverless streaming with zero app installation needed.',
+    ],
+    faqs: [
+      {
+        question: 'What is included in New Arrivals II?',
+        answer:
+          'New Arrivals II brings together newly indexed Hindi and English editions for self-growth, leadership, and everyday wisdom.',
+      },
+    ],
+  },
+  'Network Marketing': {
+    headline: 'Network Marketing, Direct Selling & Presentation Books in Hindi',
+    summary:
+      'Learn ethical team building, interpersonal persuasion, presentation mastery, and duplicatable leadership systems through curated Hindi Network Marketing books on BOOKISH.',
+    highlights: [
+      'Step-by-step communication and presentation playbooks in Hindi.',
+      'Covers prospecting mindset, leadership duplication, and long-term business habits.',
+    ],
+    faqs: [
+      {
+        question: 'Which Network Marketing books can I read on BOOKISH?',
+        answer:
+          'BOOKISH hosts 13 Network Marketing books in Hindi covering presentation skills, team leadership, and relationship-driven growth.',
+      },
+    ],
+  },
+  'Stock Market & Finance': {
+    headline: 'Stock Market, Technical Analysis & Investing Books in Hindi',
+    summary:
+      'Master equity investing, technical chart analysis, wealth compounding, and investor psychology with curated Hindi Stock Market and Finance books on BOOKISH.',
+    highlights: [
+      'Covers technical analysis, fundamental investing principles, and market discipline.',
+      'Focus Zoom Mode lets you zoom sharply up to 240% on financial charts and tables.',
+    ],
+    faqs: [
+      {
+        question: 'Are there Hindi Stock Market books for beginners on BOOKISH?',
+        answer:
+          'Yes. The Stock Market & Finance shelf includes beginner-friendly Hindi books on share market basics, technical analysis, and long-term investing.',
+      },
+    ],
+  },
+  'Self Development': {
+    headline: 'Self Development, Mindset & Habit Mastery Books',
+    summary:
+      'Build lasting discipline, emotional resilience, goal clarity, and peak daily habits with curated Self Development books available to read online on BOOKISH.',
+    highlights: [
+      'Actionable frameworks for confidence, time mastery, and positive thinking.',
+      'Supports Focus Mode, Sepia/Night themes, and continuous audio reading.',
+    ],
+    faqs: [
+      {
+        question: 'What topics do Self Development books on BOOKISH cover?',
+        answer:
+          'They cover habit formation, self-confidence, goal setting, productivity, and mindset transformation in accessible Hindi and English editions.',
+      },
+    ],
+  },
+  Biography: {
+    headline: 'Inspiring Biographies & Entrepreneurial Life Stories',
+    summary:
+      'Read compelling life journeys of visionaries, innovators, and historical leaders in Hindi and English biographies on BOOKISH.',
+    highlights: [
+      'Real-world lessons on perseverance, leadership, and nation/enterprise building.',
+      'Presented in the Heritage Crimson reading theme for immersive storytelling.',
+    ],
+    faqs: [
+      {
+        question: 'Can I read Hindi biographies online on BOOKISH?',
+        answer:
+          'Yes. You can read full Hindi biographies directly in your browser with right-to-left page turning and Talk-to-Speech.',
+      },
+    ],
+  },
+  'Meditation & Spirituality': {
+    headline: 'Meditation, Mindfulness & Spiritual Wisdom Books',
+    summary:
+      'Explore inner stillness, conscious living, Vedic philosophy, and mindfulness practices with curated Meditation & Spirituality books on BOOKISH.',
+    highlights: [
+      'Calm Sacred Lotus theme with optional continuous ambient reading music.',
+      'Ideal for reflective evening reading in Warm Sepia or Night mode.',
+    ],
+    faqs: [
+      {
+        question: 'Does BOOKISH offer Meditation and Spirituality books in Hindi?',
+        answer:
+          'Yes. BOOKISH includes spiritual and meditation classics in Hindi designed for serene, distraction-free reading.',
+      },
+    ],
+  },
+  'Mental Health & Mind': {
+    headline: 'Mental Health, Subconscious Mind & Emotional Clarity Books',
+    summary:
+      'Understand stress management, cognitive habits, emotional balance, and the power of the human mind with curated Mental Health & Mind books on BOOKISH.',
+    highlights: [
+      'Practical insights into focus, anxiety relief, and mental resilience.',
+      'Pairs smoothly with ambient background music and Talk-to-Speech listening.',
+    ],
+    faqs: [
+      {
+        question: 'What books are in the Mental Health & Mind category?',
+        answer:
+          'This shelf features books focused on human psychology, mental wellness, subconscious conditioning, and emotional strength.',
+      },
+    ],
+  },
+  Miscellaneous: {
+    headline: 'Special Interest & Diverse Curated Reads on BOOKISH',
+    summary:
+      'Discover unique special-interest guides, general knowledge titles, and rare reads outside standard genres in the BOOKISH Miscellaneous shelf.',
+    highlights: [
+      'Diverse standalone guides and practical handbooks.',
+      'Accessible online across mobile, tablet, and desktop browsers.',
+    ],
+    faqs: [
+      {
+        question: 'What kind of books are in the Miscellaneous shelf?',
+        answer:
+          'The Miscellaneous shelf houses unique standalone guides and special-interest Hindi and English titles.',
+      },
+    ],
+  },
+};
+
+export function getCategorySeoInfo(
+  categoryName: string,
+  count: number
+): CategorySeoInfo {
+  const slug = getCategorySlug(categoryName);
+  const details = CATEGORY_DETAILS[categoryName] || {
+    headline: `${categoryName} Books to Read Online on BOOKISH`,
+    summary: `Explore ${count} curated ${categoryName} books on BOOKISH with summaries, Focus Zoom reading mode, and Talk-to-Speech support.`,
+    highlights: [
+      `${count} curated books available for instant browser reading.`,
+      'Mobile-responsive right-to-left page-turn reader with Focus Zoom.',
+    ],
+    faqs: [
+      {
+        question: `How many ${categoryName} books are on BOOKISH?`,
+        answer: `There are currently ${count} curated books in the ${categoryName} section on BOOKISH.`,
+      },
+    ],
+  };
+
+  return {
+    name: categoryName,
+    slug,
+    ...details,
+  };
+}
+
+// Known authors / attributions detectable deterministically from book titles
+const KNOWN_AUTHOR_RULES: [RegExp, string][] = [
+  [/george orwell/i, 'George Orwell'],
+  [/12 rules for life/i, 'Jordan B. Peterson'],
+  [/kauitilya|kautilya|earthshastra|arthashastra/i, 'Kautilya (Chanakya)'],
+  [/chanakya/i, 'Acharya Chanakya'],
+  [/aanandmath|anandmath/i, 'Bankim Chandra Chatterjee'],
+  [/rashmi/i, 'Rashmi Bansal'],
+  [/ati prabhavkari logon ki 7 adatein|7 habits/i, 'Stephen R. Covey'],
+  [/rich dad poor dad|ameer baap/i, 'Robert T. Kiyosaki'],
+  [/soch se ameer|think and grow rich/i, 'Napoleon Hill'],
+  [/ramayana/i, 'Maharishi Valmiki (Traditional Heritage)'],
+  [/gita|bhagavad/i, 'Vedic Heritage Scripture'],
+  [/osho|sambhog se samadhi/i, 'Osho'],
+  [/vivekananda/i, 'Swami Vivekananda'],
+  [/premchand/i, 'Munshi Premchand'],
+  [/apreshit patra|unposted letter/i, 'Mahatria Ra'],
+  [/message to garcia/i, 'Elbert Hubbard'],
+  [/45 second/i, 'Don Failla'],
+  [/art of happiness|anand ka saral marg/i, 'Dalai Lama & Howard C. Cutler'],
+  [/andrew carnegie/i, 'Biography of Andrew Carnegie'],
+  [/albert einstein/i, 'Biography of Albert Einstein'],
+  [/dhirubhai|धीरुभाई/i, 'Biography of Dhirubhai Ambani'],
+  [/ashoka/i, 'Historical Biography of Emperor Ashoka'],
+];
+
+const TOPIC_INSIGHTS: [RegExp, string, string[]][] = [
+  [
+    /stock|share|शेयर|स्टॉक|technical analysis|invest|trading|निवेश/i,
+    'market fundamentals, chart patterns, risk management, and disciplined long-term investing in Indian equity markets',
+    [
+      'Understand core stock market concepts and price-action patterns.',
+      'Build emotional discipline to avoid impulsive trading mistakes.',
+      'Apply practical risk-reward principles for steady wealth creation.',
+    ],
+  ],
+  [
+    /business|marketing|affiliate|network|presentation|100 great|sales|बेच/i,
+    'practical business models, persuasive communication, client trust, and scalable marketing strategies',
+    [
+      'Learn actionable frameworks for presenting ideas with clarity and confidence.',
+      'Understand customer psychology and ethical relationship-led growth.',
+      'Develop repeatable habits that turn small initiatives into sustainable ventures.',
+    ],
+  ],
+  [
+    /rich|wealth|money|ameer|paisa|धन|अमीर|करोड़/i,
+    'wealth psychology, financial independence habits, asset building, and overcoming scarcity thinking',
+    [
+      'Shift from consumer habits to long-term asset-building thinking.',
+      'Identify practical daily routines shared by financially independent thinkers.',
+      'Apply clear money-management principles in everyday decision making.',
+    ],
+  ],
+  [
+    /meditation|spirit|chetna|samadhi|समाधि|ध्यान|aatma|ramayana|gita|ved/i,
+    'mindfulness, inner awareness, philosophical reflection, and spiritual clarity for peaceful daily living',
+    [
+      'Cultivate stillness, self-observation, and balanced perspective amid daily stress.',
+      'Explore timeless Indian and contemplative philosophical insights.',
+      'Integrate mindful reflection into modern routines.',
+    ],
+  ],
+  [
+    /brain|mind|mental|health|alasi|aalsi|आलसी|माइंड|सोच|aatmvishwas|confidence|zindagi|safalta|success|habits|rules/i,
+    'mental clarity, habit transformation, self-confidence, personal responsibility, and sustained motivation',
+    [
+      'Replace procrastination and self-doubt with structured daily action.',
+      'Strengthen focus, emotional resilience, and positive mental conditioning.',
+      'Apply practical mindset shifts for measurable personal growth.',
+    ],
+  ],
+  [
+    /biography|einstein|carnegie|ashoka|ambani|अंबानी|गांधी|kalam|arise/i,
+    'real-life struggles, pivotal turning points, leadership traits, and enduring lessons from remarkable lives',
+    [
+      'Discover how resilience and curiosity shape extraordinary achievements.',
+      'Learn practical leadership and decision-making lessons from real history.',
+      'Gain perspective on overcoming adversity with long-term vision.',
+    ],
+  ],
+  [
+    /kahani|story|animal farm|anandmath|novel|mafia|माफिया/i,
+    'engaging storytelling, vivid characters, social reflection, and memorable literary themes',
+    [
+      'Experience compelling narrative pacing crafted for immersive reading.',
+      'Reflect on human nature, society, and timeless moral questions.',
+      'Enjoy rich literary expression in an accessible edition.',
+    ],
+  ],
+];
+
+export function getBookSeoProfile(book: Book): BookSeoProfile {
+  const cleanCoreTitle = book.title
+    .replace(/\s*\(Hindi Edition\)/gi, '')
+    .replace(/\s*\(Hindi\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let detectedAuthor: string | null = null;
+  for (const [pattern, author] of KNOWN_AUTHOR_RULES) {
+    if (pattern.test(book.title) || pattern.test(book.fileName)) {
+      detectedAuthor = author;
+      break;
+    }
+  }
+
+  let topicFocus =
+    'practical insights, clear concepts, and thoughtful guidance tailored for curious readers';
+  let takeaways = [
+    `Explore the core ideas and structured insights presented in "${cleanCoreTitle}".`,
+    `Read comfortably in ${book.language} with Focus Zoom and Day/Sepia/Night themes.`,
+    'Listen hands-free with built-in Talk-to-Speech narration and continuous ambient music.',
+  ];
+
+  for (const [pattern, focus, points] of TOPIC_INSIGHTS) {
+    if (pattern.test(book.title) || pattern.test(book.category)) {
+      topicFocus = focus;
+      takeaways = points;
+      break;
+    }
+  }
+
+  const authorClause = detectedAuthor ? ` (${detectedAuthor})` : '';
+  const shortAnswer = `"${book.title}"${authorClause} is a ${book.language} book in the ${book.category} collection on BOOKISH focusing on ${topicFocus}. You can read the complete volume online by turning pages right-to-left with Focus Zoom and Talk-to-Speech support.`;
+
+  const summary = `${shortAnswer} Organized inside a distraction-free, mobile-responsive 3D reading room, this edition lets learners and book lovers explore every chapter smoothly without downloading files or leaving the browser.`;
+
+  const keywords = Array.from(
+    new Set([
+      book.title,
+      cleanCoreTitle,
+      `${cleanCoreTitle} book`,
+      `${cleanCoreTitle} Hindi book`,
+      `${cleanCoreTitle} summary`,
+      `read ${cleanCoreTitle} online`,
+      `${book.category} books in Hindi`,
+      'BOOKISH digital library',
+      'read Hindi books online',
+      ...(detectedAuthor ? [detectedAuthor, `${detectedAuthor} ${cleanCoreTitle}`] : []),
+    ])
+  );
+
+  const faqs: FaqItem[] = [
+    {
+      question: `What is "${cleanCoreTitle}" about?`,
+      answer: shortAnswer,
+    },
+    {
+      question: `What will you learn from "${cleanCoreTitle}"?`,
+      answer: takeaways.join(' '),
+    },
+    {
+      question: `In which language is "${book.title}" available on BOOKISH?`,
+      answer: `"${book.title}" is available in ${book.language} under the ${book.category} shelf on BOOKISH.`,
+    },
+    {
+      question: `How can I read "${cleanCoreTitle}" online on BOOKISH?`,
+      answer: `Open the dedicated page for "${book.title}" on BOOKISH to read immediately in-browser. Swipe right-to-left or scroll to turn pages, switch between Day, Sepia, and Night themes, zoom up to 240% in Focus Mode, or use Talk-to-Speech to listen.`,
+    },
+  ];
+
+  return {
+    cleanCoreTitle,
+    detectedAuthor,
+    shortAnswer,
+    summary,
+    takeaways,
+    keywords,
+    faqs,
+  };
+}
+
+export const SITE_WIDE_FAQS: FaqItem[] = [
+  {
+    question: 'What is BOOKISH?',
+    answer:
+      'BOOKISH is a free, serverless 3D interactive digital library built with Next.js and Three.js featuring 352 curated Hindi and English books across self-development, stock market investing, biographies, spirituality, business, and classic literature.',
+  },
+  {
+    question: 'How does reading a book work on BOOKISH?',
+    answer:
+      'Every book has its own dedicated page with a 3D hardcover opening animation, right-to-left real book page turning with crisp paper audio, Focus Zoom Mode (75%–240%), Day/Sepia/Night paper themes, ambient reading music, and built-in Talk-to-Speech.',
+  },
+  {
+    question: 'Can I read Hindi and English books on mobile phones and tablets?',
+    answer:
+      'Yes. BOOKISH is fully responsive across Android, iOS, tablets, and desktop computers with finger-swipe right-to-left page turning and adaptive layout.',
+  },
+  {
+    question: 'How can I request a book that is not in the BOOKISH library?',
+    answer:
+      'Use the Request Book section at the top of the BOOKISH home page to submit any book title, author, and preferred language for upcoming library updates.',
+  },
+];
+
+export function buildHomeJsonLd(
+  books: Book[],
+  categories: { name: string; count: number }[]
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}/#website`,
+        name: SITE_NAME,
+        url: SITE_URL,
+        description:
+          '3D interactive serverless digital library featuring 352 Hindi and English books with per-book summaries, right-to-left page turning, Focus Zoom, and Talk-to-Speech.',
+        inLanguage: ['hi', 'en'],
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${SITE_URL}/?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: SITE_URL,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${SITE_URL}/logo.jpg`,
+        },
+      },
+      {
+        '@type': 'CollectionPage',
+        '@id': `${SITE_URL}/#library`,
+        name: 'BOOKISH — 3D Digital Book Library',
+        url: SITE_URL,
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+        about: categories.map((c) => ({
+          '@type': 'Thing',
+          name: c.name,
+          url: `${SITE_URL}/category/${getCategorySlug(c.name)}`,
+        })),
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Featured Books on BOOKISH',
+        numberOfItems: Math.min(20, books.length),
+        itemListElement: books.slice(0, 20).map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          url: `${SITE_URL}/books/${b.slug}`,
+          name: b.title,
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: SITE_WIDE_FAQS.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
+      },
+    ],
+  };
+}
+
+export function buildCategoryJsonLd(
+  catInfo: CategorySeoInfo,
+  books: Book[]
+) {
+  const catUrl = `${SITE_URL}/category/${catInfo.slug}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${catUrl}#collection`,
+        name: `${catInfo.name} Books — BOOKISH`,
+        headline: catInfo.headline,
+        description: catInfo.summary,
+        url: catUrl,
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: catInfo.name,
+            item: catUrl,
+          },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: `${catInfo.name} Books`,
+        numberOfItems: books.length,
+        itemListElement: books.slice(0, 50).map((b, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: `${SITE_URL}/books/${b.slug}`,
+          name: b.title,
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: catInfo.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
+      },
+    ],
+  };
+}
+
+export function buildBookJsonLd(book: Book) {
+  const seo = getBookSeoProfile(book);
+  const bookUrl = `${SITE_URL}/books/${book.slug}`;
+  const catSlug = getCategorySlug(book.category);
+  const catUrl = `${SITE_URL}/category/${catSlug}`;
+  const coverUrl = `${SITE_URL}/api/cover/${encodeURIComponent(book.id)}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Book',
+        '@id': `${bookUrl}#book`,
+        name: book.title,
+        alternateName: seo.cleanCoreTitle,
+        url: bookUrl,
+        image: coverUrl,
+        description: seo.summary,
+        genre: book.category,
+        inLanguage: book.language.includes('Hindi') ? ['hi', 'en'] : 'en',
+        bookFormat: 'https://schema.org/EBook',
+        isAccessibleForFree: true,
+        publisher: {
+          '@type': 'Organization',
+          name: SITE_NAME,
+          url: SITE_URL,
+          logo: `${SITE_URL}/logo.jpg`,
+        },
+        ...(seo.detectedAuthor
+          ? {
+              author: {
+                '@type': 'Person',
+                name: seo.detectedAuthor,
+              },
+            }
+          : {}),
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': bookUrl,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: book.category,
+            item: catUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: book.title,
+            item: bookUrl,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: seo.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
+      },
+    ],
+  };
+}

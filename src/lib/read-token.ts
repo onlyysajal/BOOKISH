@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 function getSecret(): string {
   return (
     process.env.BOOKISH_TOKEN_SECRET ||
-    `bookish-serverless-key-${process.env.VERCEL_PROJECT_ID || 'onlyysajal-bookish'}`
+    `bookish-serverless-key-${process.env.VERCEL_PROJECT_ID || 'bookish-library'}`
   );
 }
 

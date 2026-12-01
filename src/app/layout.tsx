@@ -4,6 +4,7 @@ import {
   Geist,
   Noto_Sans_Devanagari,
 } from "next/font/google";
+import { SITE_NAME, SITE_URL } from "@/lib/book-seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,15 +25,71 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://bookish.vercel.app"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "BOOKISH — 3D Interactive Serverless Book Library",
-    template: "%s | BOOKISH",
+    default: `${SITE_NAME} — 3D Interactive Digital Library & Hindi/English Book Reader`,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Explore an atmospheric 3D Three.js library of 350+ books. Open any book with a 3D hardcover animation and read smoothly by scrolling in protected Read Mode.",
+    "Explore 352 curated Hindi and English books on BOOKISH with summaries, key takeaways, 3D library visuals, right-to-left page turning, Focus Zoom, and Talk-to-Speech.",
+  keywords: [
+    "BOOKISH",
+    "read Hindi books online",
+    "Hindi e-books library",
+    "self development books in Hindi",
+    "stock market books in Hindi",
+    "book summaries",
+    "3D digital library",
+    "online book reader",
+  ],
+  authors: [{ name: "BOOKISH Editorial" }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  alternates: {
+    canonical: SITE_URL,
+  },
+  icons: {
+    icon: [
+      { url: "/icon.jpg", type: "image/jpeg" },
+      { url: "/logo.jpg", type: "image/jpeg" },
+    ],
+    apple: [{ url: "/apple-icon.jpg", type: "image/jpeg" }],
+    shortcut: "/icon.jpg",
+  },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    title: `${SITE_NAME} — 3D Interactive Digital Library & Book Reader`,
+    description:
+      "Read 352 curated Hindi and English books online with summaries, right-to-left page turns, Focus Zoom, ambient music, and Talk-to-Speech.",
+    images: [
+      {
+        url: "/logo.jpg",
+        width: 1024,
+        height: 1024,
+        alt: "BOOKISH Digital Library Emblem",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} — 3D Digital Book Library`,
+    description:
+      "Read 352 curated Hindi and English books online with summaries, Focus Zoom, and Talk-to-Speech.",
+    images: ["/logo.jpg"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

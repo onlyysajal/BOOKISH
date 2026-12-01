@@ -2,12 +2,11 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import {
+  BookOpen,
   BookPlus,
   CheckCircle2,
-  PhoneCall,
   Send,
   Sparkles,
-  UserCheck,
 } from 'lucide-react';
 
 interface SubmittedRequest {
@@ -152,7 +151,7 @@ export default function RequestBookSection({
         }`}
       >
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-          {/* Left: Owner & Phone Contact Card */}
+          {/* Left: Request Desk Info */}
           <div className="lg:col-span-5 space-y-4">
             <div
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wider uppercase ${
@@ -162,11 +161,11 @@ export default function RequestBookSection({
               }`}
             >
               <BookPlus className="h-3.5 w-3.5 text-amber-500" />
-              Contact &amp; Book Requests
+              Request Desk &amp; Reader Support
             </div>
 
             <h2 className="font-serif text-2xl sm:text-3xl font-bold">
-              Need a Specific Book? Request It Directly
+              Can&apos;t Find a Book? Request It Here
             </h2>
 
             <p
@@ -174,59 +173,33 @@ export default function RequestBookSection({
                 dayMode ? 'text-[#5b3e28]' : 'text-amber-100/75'
               }`}
             >
-              Write the name of any book you want added to BOOKISH, or contact
-              the library owner directly.
+              Submit the title of any Hindi or English book you would like added
+              to the BOOKISH digital library. New additions are curated for
+              scroll-friendly, distraction-free reading.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-              <div
-                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 ${
-                  dayMode
-                    ? 'border-amber-900/15 bg-amber-50/80'
-                    : 'border-amber-200/15 bg-black/45'
-                }`}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-500">
-                  <UserCheck className="h-4 w-4" />
+            <div
+              className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 ${
+                dayMode
+                  ? 'border-amber-900/15 bg-amber-50/80'
+                  : 'border-amber-200/15 bg-black/45'
+              }`}
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-500">
+                <BookOpen className="h-4 w-4" />
+              </span>
+              <div>
+                <span
+                  className={`block text-[10px] uppercase tracking-wider ${
+                    dayMode ? 'text-amber-800' : 'text-amber-300/75'
+                  }`}
+                >
+                  Curated Serverless Archive
                 </span>
-                <div>
-                  <span
-                    className={`block text-[10px] uppercase tracking-wider ${
-                      dayMode ? 'text-amber-800' : 'text-amber-300/75'
-                    }`}
-                  >
-                    Library Owner
-                  </span>
-                  <span className="font-serif text-sm sm:text-base font-bold">
-                    Sajal Srivastava
-                  </span>
-                </div>
+                <span className="font-serif text-sm sm:text-base font-bold">
+                  BOOKISH Editorial Desk
+                </span>
               </div>
-
-              <a
-                href="tel:8808987671"
-                className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 transition ${
-                  dayMode
-                    ? 'border-amber-700/30 bg-amber-100/80 hover:bg-amber-200/70'
-                    : 'border-amber-400/30 bg-amber-500/10 hover:bg-amber-500/20'
-                }`}
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-stone-950">
-                  <PhoneCall className="h-4 w-4" />
-                </span>
-                <div>
-                  <span
-                    className={`block text-[10px] uppercase tracking-wider ${
-                      dayMode ? 'text-amber-900' : 'text-amber-300/85'
-                    }`}
-                  >
-                    Direct Contact Number
-                  </span>
-                  <span className="text-sm sm:text-base font-bold tracking-wide">
-                    +91 8808987671
-                  </span>
-                </div>
-              </a>
             </div>
 
             {recentRequests.length > 0 && (
@@ -325,7 +298,7 @@ export default function RequestBookSection({
                   type="text"
                   value={requesterName}
                   onChange={(e) => setRequesterName(e.target.value)}
-                  placeholder="Your name"
+                  placeholder="Reader name"
                   className={inputClass}
                 />
               </div>

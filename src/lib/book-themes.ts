@@ -1,4 +1,5 @@
 import type { Book } from '@/lib/books';
+import { getBookSeoProfile } from '@/lib/book-seo';
 
 export interface BookTheme {
   name: string;
@@ -112,7 +113,8 @@ export function getBookTheme(book: Book): BookTheme {
       'Swipe right-to-left or use Focus Zoom for crisp magnification.',
   };
 
-  const aboutSummary = `"${book.title}" is a curated ${book.language} volume shelved under ${book.category} in Sajal Srivastava's BOOKISH digital library. Styled in its dedicated ${base.name} reading theme, this edition opens directly inside our protected right-to-left page-turning reader with Focus Zoom and audio support.`;
+  const seo = getBookSeoProfile(book);
+  const aboutSummary = seo.summary;
 
   return {
     ...base,

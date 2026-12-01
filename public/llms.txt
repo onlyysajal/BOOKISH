@@ -1,0 +1,26 @@
+# BOOKISH
+
+> BOOKISH is a serverless 3D interactive digital book library offering 352 curated Hindi and English books with per-book summaries, key takeaways, right-to-left page turning, Focus Zoom, ambient reading music, and Talk-to-Speech.
+
+## Key Capabilities
+- 3D Three.js Library Reading Room with Day and Night themes
+- Dedicated URL, summary, key takeaways, breadcrumbs, JSON-LD Book & FAQPage schema for every book
+- Right-to-left page turning with paper sound effects & Talk-to-Speech (Hindi & English)
+- Focus Zoom Mode (75% to 240%) and protected in-browser reading
+- Reader Request Desk for requesting additional books
+
+## Library Sections
+- [General Library (263 books)](https://bookish.vercel.app/category/general-library)
+- [New Arrivals (47 books)](https://bookish.vercel.app/category/new-arrivals)
+- [Network Marketing (13 books)](https://bookish.vercel.app/category/network-marketing)
+- [New Arrivals II (11 books)](https://bookish.vercel.app/category/new-arrivals-2)
+- [Stock Market & Finance (8 books)](https://bookish.vercel.app/category/stock-market-finance)
+- [Self Development (6 books)](https://bookish.vercel.app/category/self-development)
+- [Miscellaneous (1 books)](https://bookish.vercel.app/category/miscellaneous)
+- [Meditation & Spirituality (1 books)](https://bookish.vercel.app/category/meditation-spirituality)
+- [Biography (1 books)](https://bookish.vercel.app/category/biography)
+- [Mental Health & Mind (1 books)](https://bookish.vercel.app/category/mental-health-mind)
+
+## Full Catalog Index
+- [Complete Book Catalog (llms-full.txt)](https://bookish.vercel.app/llms-full.txt)
+- [XML Sitemap](https://bookish.vercel.app/sitemap.xml)
