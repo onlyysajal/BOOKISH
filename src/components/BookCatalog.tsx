@@ -28,8 +28,8 @@ interface BookCatalogProps {
   categories: { name: string; count: number }[];
 }
 
-const INITIAL_BATCH = 12;
-const BATCH_INCREMENT = 18;
+const INITIAL_BATCH = 10;
+const BATCH_INCREMENT = 12;
 
 function BookCoverCard({
   book,
@@ -46,14 +46,38 @@ function BookCoverCard({
   dayMode?: boolean;
   priority?: boolean;
 }) {
+  const cardRef = useRef<HTMLAnchorElement | null>(null);
+  const [shouldLoadImg, setShouldLoadImg] = useState(priority);
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
     `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`
   );
   const theme = getBookTheme(book);
 
+  useEffect(() => {
+    if (shouldLoadImg) return;
+    const el = cardRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setShouldLoadImg(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { rootMargin: '160px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadImg]);
+
   return (
     <Link
+      ref={cardRef}
       href={`/books/${book.slug}`}
       onClick={(e) => onOpen(e, book)}
       className={`book-card-perf group relative flex flex-col overflow-hidden rounded-xl border p-2 shadow-lg transition-transform duration-200 active:scale-[0.98] hover:-translate-y-1 ${
@@ -63,29 +87,40 @@ function BookCoverCard({
       } ${compact ? 'w-36 sm:w-44 shrink-0' : 'w-full'}`}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-amber-900/15 bg-[#1a110b]">
-        {!loaded && <div className="bookish-shimmer absolute inset-0" />}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imgSrc}
-          alt={book.title}
-          loading={priority ? 'eager' : 'lazy'}
-          fetchPriority={priority ? 'high' : 'auto'}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          draggable={false}
-          onLoad={() => setLoaded(true)}
-          onError={() => {
-            const fallback = `/api/cover/${encodeURIComponent(book.id)}`;
-            if (imgSrc !== fallback) {
-              setImgSrc(fallback);
-            } else {
-              setLoaded(true);
-            }
-          }}
-          className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] select-none ${
-            loaded ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
+        {!loaded && (
+          <div className="bookish-shimmer absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-400/35 bg-black/40 text-amber-300 animate-pulse">
+              <BookOpen className="h-4 w-4" />
+            </span>
+            <span className="line-clamp-2 font-serif text-[11px] font-medium text-amber-200/75">
+              {book.title}
+            </span>
+          </div>
+        )}
+        {shouldLoadImg && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={imgSrc}
+            alt={book.title}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : 'low'}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            onError={() => {
+              const fallback = `/api/cover/${encodeURIComponent(book.id)}`;
+              if (imgSrc !== fallback) {
+                setImgSrc(fallback);
+              } else {
+                setLoaded(true);
+              }
+            }}
+            className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] select-none ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
 
         <div
           aria-hidden="true"
@@ -195,12 +230,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       .slice(0, 6);
   }, [books, query]);
 
+  // Always lazy-paginate so filtering or browsing never loads all 352 books at once
   const displayedBooks = useMemo(() => {
-    if (query.trim().length > 0 || selectedCategory !== 'All') {
-      return filteredBooks;
-    }
     return filteredBooks.slice(0, visibleCount);
-  }, [filteredBooks, query, selectedCategory, visibleCount]);
+  }, [filteredBooks, visibleCount]);
 
   useEffect(() => {
     const el = loadMoreRef.current;
@@ -218,7 +251,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           }
         }
       },
-      { rootMargin: '500px 0px' }
+      { rootMargin: '180px 0px' }
     );
 
     observer.observe(el);
@@ -394,6 +427,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                     onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
                     onChange={(e) => {
                       setQuery(e.target.value);
+                      setVisibleCount(INITIAL_BATCH);
                       setShowSuggestions(true);
                     }}
                     placeholder="Search any book by name, topic, or हिंदी / English title..."
@@ -535,7 +569,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
             </span>
             <button
               type="button"
-              onClick={() => setSelectedCategory('All')}
+              onClick={() => {
+                setSelectedCategory('All');
+                setVisibleCount(INITIAL_BATCH);
+              }}
               className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 selectedCategory === 'All'
                   ? 'border-amber-500 bg-amber-400 text-stone-950 shadow-md'
@@ -550,7 +587,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
               <button
                 key={cat.name}
                 type="button"
-                onClick={() => setSelectedCategory(cat.name)}
+                onClick={() => {
+                  setSelectedCategory(cat.name);
+                  setVisibleCount(INITIAL_BATCH);
+                }}
                 className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                   selectedCategory === cat.name
                     ? 'border-amber-500 bg-amber-400 text-stone-950 shadow-md'
@@ -643,8 +683,15 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
               {displayedBooks.length < filteredBooks.length && (
                 <div
                   ref={loadMoreRef}
-                  className="mt-8 flex items-center justify-center py-4"
+                  className="mt-8 flex flex-col items-center justify-center gap-3 py-4"
                 >
+                  <div className="bookish-enhanced-book scale-[0.55]" aria-hidden="true">
+                    <div className="bookish-enhanced-cover-left" />
+                    <div className="bookish-enhanced-cover-right" />
+                    <div className="bookish-enhanced-spine" />
+                    <div className="bookish-enhanced-leaf leaf-1" />
+                    <div className="bookish-enhanced-leaf leaf-2" />
+                  </div>
                   <button
                     type="button"
                     onClick={() =>
@@ -658,7 +705,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                         : 'border-amber-300/30 bg-[#160e09]/92 text-amber-100 hover:bg-amber-500/20'
                     }`}
                   >
-                    Load More Books ({filteredBooks.length - displayedBooks.length}{' '}
+                    Scroll or Tap to Load More ({filteredBooks.length - displayedBooks.length}{' '}
                     remaining)
                   </button>
                 </div>

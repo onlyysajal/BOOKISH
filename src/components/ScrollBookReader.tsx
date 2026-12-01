@@ -108,6 +108,48 @@ export default function ScrollBookReader({
   const wheelLockRef = useRef(0);
   const turnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const enterFocusMode = useCallback(() => {
+    setFocusMode(true);
+    try {
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void>;
+      };
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      }
+    } catch {
+      // iOS Safari fallback uses fixed inset-0 h-[100dvh] w-screen full screen
+    }
+  }, []);
+
+  const exitFocusMode = useCallback(() => {
+    setFocusMode(false);
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch {
+      // Ignore fullscreen exit errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        // Trigger crisp resize re-fit when returning from native fullscreen
+        setViewportEpoch((n) => n + 1);
+      } else {
+        setViewportEpoch((n) => n + 1);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
   const triggerTemporaryShield = useCallback((reason: string) => {
     setShieldNotice(reason);
     setPrivacyShield(true);
@@ -353,10 +395,10 @@ export default function ScrollBookReader({
         const isMobile = window.innerWidth < 768;
         const baseViewport = page.getViewport({ scale: 1 });
         const maxStageW = focusMode
-          ? Math.min(1120, window.innerWidth - 20)
+          ? window.innerWidth - 10
           : Math.min(820, window.innerWidth - 28);
         const maxStageH = focusMode
-          ? window.innerHeight - 115
+          ? window.innerHeight - 64
           : Math.max(420, window.innerHeight - 205);
 
         const baseScale = Math.min(
@@ -706,15 +748,16 @@ export default function ScrollBookReader({
         e.preventDefault();
         goToPage(currentPage - 1);
       } else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) {
-        setFocusMode((v) => !v);
+        if (focusMode) exitFocusMode();
+        else enterFocusMode();
       } else if (e.key === 'Escape') {
         if (showAbout) setShowAbout(false);
-        else if (focusMode) setFocusMode(false);
+        else if (focusMode) exitFocusMode();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [currentPage, goToPage, focusMode, showAbout]);
+  }, [currentPage, goToPage, focusMode, showAbout, enterFocusMode, exitFocusMode]);
 
   const progressPct =
     numPages > 0 ? Math.min(100, Math.round((currentPage / numPages) * 100)) : 0;
@@ -726,8 +769,16 @@ export default function ScrollBookReader({
       onCopy={(e) => e.preventDefault()}
       onCut={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
-      style={{ backgroundImage: bookTheme.bgGradient }}
-      className="bookish-protected-reader relative min-h-[100dvh] flex flex-col"
+      style={
+        focusMode
+          ? { backgroundColor: '#070504' }
+          : { backgroundImage: bookTheme.bgGradient }
+      }
+      className={`bookish-protected-reader flex flex-col ${
+        focusMode
+          ? 'fixed inset-0 z-50 h-[100dvh] w-screen overflow-hidden'
+          : 'relative min-h-[100dvh]'
+      }`}
     >
       <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
 
@@ -1002,12 +1053,12 @@ export default function ScrollBookReader({
 
               <button
                 type="button"
-                onClick={() => setFocusMode(true)}
+                onClick={enterFocusMode}
                 style={{ backgroundColor: bookTheme.accentHex }}
                 className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-stone-950 shadow-md hover:brightness-110"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
-                <span>Focus Zoom</span>
+                <span>Full Screen</span>
               </button>
             </div>
           </div>
@@ -1044,7 +1095,9 @@ export default function ScrollBookReader({
       <main
         onWheel={handleWheel}
         className={`relative z-10 flex-1 flex flex-col justify-center ${
-          focusMode ? 'px-1 py-2' : 'mx-auto w-full max-w-6xl px-2 py-3 sm:px-6'
+          focusMode
+            ? 'h-full w-full px-1 py-1'
+            : 'mx-auto w-full max-w-6xl px-2 py-3 sm:px-6'
         }`}
       >
         {loadError ? (
@@ -1133,8 +1186,14 @@ export default function ScrollBookReader({
                       ? `translate3d(${dragOffsetX}px, 0, 0)`
                       : undefined,
                 }}
-                className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border ${bookTheme.panelBorder} bg-[#16100b]/95 p-1.5 sm:p-3 shadow-2xl shadow-black/80 transition-transform duration-150 ${
-                  zoom > 1.05 ? 'overflow-auto max-h-[78dvh]' : 'overflow-hidden'
+                className={`relative flex max-w-full items-center justify-center rounded-xl sm:rounded-2xl border ${bookTheme.panelBorder} bg-[#16100b]/95 shadow-2xl shadow-black/80 transition-transform duration-150 ${
+                  focusMode ? 'p-0.5 sm:p-1.5' : 'p-1.5 sm:p-3'
+                } ${
+                  zoom > 1.05
+                    ? focusMode
+                      ? 'overflow-auto max-h-[calc(100dvh-64px)] max-w-[calc(100vw-8px)]'
+                      : 'overflow-auto max-h-[78dvh]'
+                    : 'overflow-hidden'
                 }`}
               >
                 {turnAnim && (
@@ -1150,12 +1209,18 @@ export default function ScrollBookReader({
                 )}
 
                 {!hasFirstPaint && (
-                  <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-3 text-xs text-amber-200/70">
-                    <div className="bookish-loader-book scale-75" aria-hidden="true">
-                      <div className="bookish-loader-page" />
-                      <div className="bookish-loader-page" />
+                  <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-4 text-xs text-amber-200/75">
+                    <div className="bookish-enhanced-book scale-90" aria-hidden="true">
+                      <div className="bookish-enhanced-cover-left" />
+                      <div className="bookish-enhanced-cover-right" />
+                      <div className="bookish-enhanced-spine" />
+                      <div className="bookish-enhanced-leaf leaf-1" />
+                      <div className="bookish-enhanced-leaf leaf-2" />
+                      <div className="bookish-enhanced-leaf leaf-3" />
+                      <div className="bookish-enhanced-leaf leaf-4" />
+                      <div className="bookish-enhanced-ribbon" />
                     </div>
-                    <span>Rendering page 1...</span>
+                    <span className="tracking-wide">Preparing crisp page 1...</span>
                   </div>
                 )}
 
@@ -1274,12 +1339,12 @@ export default function ScrollBookReader({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFocusMode(false)}
+                    onClick={exitFocusMode}
                     style={{ backgroundColor: bookTheme.accentHex }}
                     className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-stone-950"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
-                    Exit Focus
+                    Exit Fullscreen
                   </button>
                 </>
               )}
