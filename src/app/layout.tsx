@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Cormorant_Garamond,
   Geist,
   Noto_Sans_Devanagari,
 } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "@/lib/book-seo";
+import PwaManager from "@/components/PwaManager";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,8 +25,16 @@ const devanagari = Noto_Sans_Devanagari({
   weight: ["400", "500", "600", "700"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0b0806",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
     default: `${SITE_NAME} — 3D Interactive Digital Library & Hindi/English Book Reader`,
     template: `%s | ${SITE_NAME}`,
@@ -45,16 +54,26 @@ export const metadata: Metadata = {
   authors: [{ name: "BOOKISH Editorial" }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: SITE_NAME,
+  },
+  formatDetection: {
+    telephone: false,
+  },
   alternates: {
     canonical: SITE_URL,
   },
   icons: {
     icon: [
-      { url: "/icon.jpg", type: "image/jpeg" },
-      { url: "/logo.jpg", type: "image/jpeg" },
+      { url: "/pwa-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/pwa-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon.png", type: "image/png" },
     ],
-    apple: [{ url: "/apple-icon.jpg", type: "image/jpeg" }],
-    shortcut: "/icon.jpg",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/pwa-192.png",
   },
   openGraph: {
     type: "website",
@@ -100,6 +119,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[#0b0806] text-amber-50 selection:bg-amber-500/30 selection:text-amber-100">
         {children}
+        <PwaManager />
       </body>
     </html>
   );
