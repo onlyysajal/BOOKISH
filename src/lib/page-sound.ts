@@ -139,7 +139,42 @@ export function playPageTurnSound(direction: 'next' | 'prev' = 'next'): void {
   } catch {}
 }
 
-// Cursed Blue Beam Burst SFX
+let mangaSectionAudio: HTMLAudioElement | null = null;
+
+function getMangaSectionAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    if (!mangaSectionAudio) {
+      mangaSectionAudio = new Audio('/audio/manga-section.mp3');
+      mangaSectionAudio.preload = 'auto';
+      mangaSectionAudio.volume = 1.0;
+    }
+    return mangaSectionAudio;
+  } catch {
+    return null;
+  }
+}
+
+export function preloadMangaSectionVoice(): void {
+  const audio = getMangaSectionAudio();
+  if (!audio) return;
+  try {
+    audio.load();
+  } catch {}
+}
+
+export function playMangaSectionVoice(): void {
+  const audio = getMangaSectionAudio();
+  if (!audio) return;
+  try {
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = 1.0;
+    void audio.play().catch(() => {});
+  } catch {}
+}
+
+// Cursed Blue Beam Burst SFX (kept balanced beneath the Domain Expansion voice clip)
 export function playCursedBeamSound(): void {
   const ctx = ensureAudioContext();
   if (!ctx) return;
@@ -158,7 +193,7 @@ export function playCursedBeamSound(): void {
     subFilter.frequency.exponentialRampToValueAtTime(110, now + 0.85);
 
     subGain.gain.setValueAtTime(0.001, now);
-    subGain.gain.linearRampToValueAtTime(0.36, now + 0.05);
+    subGain.gain.linearRampToValueAtTime(0.16, now + 0.05);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
     sub.connect(subFilter);
     subFilter.connect(subGain);
@@ -179,7 +214,7 @@ export function playCursedBeamSound(): void {
 
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.001, now);
-    ng.gain.linearRampToValueAtTime(0.38, now + 0.08);
+    ng.gain.linearRampToValueAtTime(0.14, now + 0.08);
     ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     noise.connect(bp);

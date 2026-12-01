@@ -60,7 +60,7 @@ export function RealmTransitionOverlay({
 
     if (mode === 'to-manga') {
       playCursedBeamSound();
-      const t = setTimeout(finishOnce, 1120);
+      const t = setTimeout(finishOnce, 1450);
       return () => clearTimeout(t);
     }
 

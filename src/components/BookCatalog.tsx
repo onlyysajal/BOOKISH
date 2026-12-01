@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
-import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
+import {
+  playBookOpenSound,
+  playMangaSectionVoice,
+  preloadMangaSectionVoice,
+  unlockAudio,
+} from '@/lib/page-sound';
 import LibraryScene from '@/components/three/LibraryScene';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
@@ -191,9 +196,10 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const navigatedToMangaRef = useRef(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  // Pre-warm /manga route and pdfjs-dist lazily
+  // Pre-warm /manga route and Manga Section voice audio lazily
   useEffect(() => {
     router.prefetch('/manga');
+    preloadMangaSectionVoice();
   }, [router]);
 
   // Open request popup automatically if user navigated to /#request-book
@@ -304,6 +310,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     (origin: { x: number; y: number }) => {
       if (enteringManga) return;
       unlockAudio();
+      playMangaSectionVoice();
       setRealmOrigin(origin);
       setEnteringManga(true);
     },
