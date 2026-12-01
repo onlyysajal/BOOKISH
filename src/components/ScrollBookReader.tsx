@@ -104,6 +104,12 @@ export default function ScrollBookReader({
   const shieldTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const mangaBgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [mangaBgReady, setMangaBgReady] = useState(false);
+  const [mangaBgImgSrc, setMangaBgImgSrc] = useState(
+    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w800`
+  );
+  const isManga = book.category === 'Anime & Manga';
   const pageTextCacheRef = useRef<Map<number, ReturnType<typeof cleanPdfTextForSpeech>>>(
     new Map()
   );
@@ -452,6 +458,20 @@ export default function ScrollBookReader({
         }
         setHasFirstPaint(true);
 
+        // For Anime & Manga: paint Page 1 (or current manga page cover artwork) onto the full-screen background canvas
+        if (isManga && currentPage === 1 && mangaBgCanvasRef.current) {
+          const bgCanvas = mangaBgCanvasRef.current;
+          bgCanvas.width = Math.min(640, offscreen.width);
+          bgCanvas.height = Math.round(
+            (offscreen.height / Math.max(1, offscreen.width)) * bgCanvas.width
+          );
+          const bgCtx = bgCanvas.getContext('2d');
+          if (bgCtx) {
+            bgCtx.drawImage(offscreen, 0, 0, bgCanvas.width, bgCanvas.height);
+            setMangaBgReady(true);
+          }
+        }
+
         // Pre-extract clean geometry-aware text for Talk-to-Speech & warm next page metadata
         idleTimer = setTimeout(() => {
           if (cancelled) return;
@@ -490,7 +510,7 @@ export default function ScrollBookReader({
         // Ignore cancel errors
       }
     };
-  }, [pdfDoc, currentPage, zoom, focusMode, viewportEpoch]);
+  }, [pdfDoc, currentPage, zoom, focusMode, viewportEpoch, isManga]);
 
   const stopSpeech = useCallback(() => {
     ttsActiveRef.current = false;
@@ -835,7 +855,9 @@ export default function ScrollBookReader({
       onDragStart={(e) => e.preventDefault()}
       style={
         focusMode
-          ? { backgroundColor: '#070504' }
+          ? isManga
+            ? undefined
+            : { backgroundColor: '#070504' }
           : { backgroundImage: bookTheme.bgGradient }
       }
       className={`bookish-protected-reader flex flex-col ${
@@ -844,7 +866,37 @@ export default function ScrollBookReader({
           : 'relative min-h-[100dvh]'
       }`}
     >
-      <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
+      {isManga ? (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-[#09050a]"
+        >
+          {/* Instant cover image backdrop while PDF Page 1 streams */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={mangaBgImgSrc}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => {
+              const fallback = `/api/cover/${encodeURIComponent(book.id)}`;
+              if (mangaBgImgSrc !== fallback) setMangaBgImgSrc(fallback);
+            }}
+            className={`h-full w-full object-cover scale-110 blur-xl transition-opacity duration-700 ${
+              mangaBgReady ? 'opacity-0' : focusMode ? 'opacity-30' : 'opacity-48'
+            }`}
+          />
+          {/* Actual Page 1 artwork of the opened manga volume */}
+          <canvas
+            ref={mangaBgCanvasRef}
+            className={`absolute inset-0 h-full w-full object-cover scale-110 blur-xl transition-opacity duration-700 ${
+              mangaBgReady ? (focusMode ? 'opacity-35' : 'opacity-55') : 'opacity-0'
+            }`}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
+        </div>
+      ) : (
+        <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
+      )}
 
       {/* Opening-only animation while PDF loads cleanly underneath */}
       {showOpeningAnim && (
