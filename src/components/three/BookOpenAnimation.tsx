@@ -64,6 +64,11 @@ export default function BookOpenAnimation({
 }: BookOpenAnimationProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     playBookOpenSound();
@@ -76,7 +81,7 @@ export default function BookOpenAnimation({
       const timer = setTimeout(() => {
         if (!completedRef.current) {
           completedRef.current = true;
-          onComplete();
+          onCompleteRef.current();
         }
       }, 220);
       return () => clearTimeout(timer);
@@ -281,7 +286,7 @@ export default function BookOpenAnimation({
         rafId = requestAnimationFrame(animate);
       } else if (!completedRef.current) {
         completedRef.current = true;
-        onComplete();
+        onCompleteRef.current();
       }
     };
 
@@ -302,7 +307,7 @@ export default function BookOpenAnimation({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [bookId, title, spineColor, onComplete]);
+  }, [bookId, title, spineColor]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090604]/92 backdrop-blur-md">

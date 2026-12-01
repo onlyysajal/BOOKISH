@@ -289,66 +289,6 @@ export function playHeavenTransitionSound(): void {
   } catch {}
 }
 
-// Deep Anime Character Voice (for "MANGA SECTION" & Manga Title)
-export function speakDeepAnimeVoice(phrase: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(phrase);
-    const voices = window.speechSynthesis.getVoices();
-    const lower = (s: string) => s.toLowerCase();
-
-    const deepVoice =
-      voices.find((v) =>
-        /david|daniel|mark|george|madhur|male|guy|ryan|alex|rishi/i.test(v.name)
-      ) ||
-      voices.find((v) => lower(v.lang).startsWith('en')) ||
-      voices[0];
-
-    if (deepVoice) {
-      utter.voice = deepVoice;
-      utter.lang = deepVoice.lang;
-    } else {
-      utter.lang = 'en-US';
-    }
-    utter.pitch = 0.42; // Ultra-deep dramatic anime voice
-    utter.rate = 0.84;
-    utter.volume = 1.0;
-    window.speechSynthesis.speak(utter);
-  } catch {}
-}
-
-// Sweet Anime Girl Voice (for "NORMAL BOOK SECTION")
-export function speakSweetAnimeGirlVoice(phrase: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(phrase);
-    const voices = window.speechSynthesis.getVoices();
-    const lower = (s: string) => s.toLowerCase();
-
-    const sweetVoice =
-      voices.find((v) =>
-        /aria|neerja|zira|samantha|victoria|karen|hazel|susan|female|google uk english female|google us english/i.test(
-          v.name
-        )
-      ) ||
-      voices.find((v) => lower(v.lang).startsWith('en')) ||
-      voices[0];
-
-    if (sweetVoice) {
-      utter.voice = sweetVoice;
-      utter.lang = sweetVoice.lang;
-    } else {
-      utter.lang = 'en-US';
-    }
-    utter.pitch = 1.62; // Bright, sweet anime girl pitch
-    utter.rate = 1.02;
-    utter.volume = 1.0;
-    window.speechSynthesis.speak(utter);
-  } catch {}
-}
-
 // Gentle warm ambient reading chords (Cmaj9 -> Am9 -> Fmaj7 -> G6)
 const AMBIENT_CHORDS = [
   [130.81, 196.0, 246.94, 293.66],

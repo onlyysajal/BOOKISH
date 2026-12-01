@@ -18,11 +18,7 @@ import {
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
-import {
-  playBookOpenSound,
-  speakDeepAnimeVoice,
-  unlockAudio,
-} from '@/lib/page-sound';
+import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
 import LibraryScene from '@/components/three/LibraryScene';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
@@ -57,7 +53,6 @@ function BookCoverCard({
   const [imgSrc, setImgSrc] = useState(
     `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`
   );
-  const theme = getBookTheme(book);
 
   useEffect(() => {
     if (shouldLoadImg) return;
@@ -134,8 +129,7 @@ function BookCoverCard({
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-1"
-          style={{ backgroundColor: theme.accentHex }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-amber-500/70"
         />
 
         <span className="absolute top-1.5 left-1.5 max-w-[72%] truncate rounded-md border border-amber-200/15 bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
@@ -147,7 +141,7 @@ function BookCoverCard({
           aria-label={`About ${book.title}`}
           onClick={(e) => onAbout(e, book)}
           className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-amber-200/25 bg-black/75 text-amber-200 hover:bg-amber-400 hover:text-stone-950 transition"
-          title="About this book & theme"
+          title="About this book"
         >
           <Info className="h-3.5 w-3.5" />
         </button>
@@ -173,7 +167,7 @@ function BookCoverCard({
             dayMode ? 'text-amber-900/75' : 'text-amber-300/70'
           }`}
         >
-          {theme.name} • {book.language}
+          {book.language} Edition
         </span>
       </div>
     </Link>
@@ -194,6 +188,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     null
   );
   const [enteringManga, setEnteringManga] = useState(false);
+  const navigatedToMangaRef = useRef(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Pre-warm /manga route and pdfjs-dist lazily
@@ -305,6 +300,22 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     []
   );
 
+  const handleEnterManga = useCallback(
+    (origin: { x: number; y: number }) => {
+      if (enteringManga) return;
+      unlockAudio();
+      setRealmOrigin(origin);
+      setEnteringManga(true);
+    },
+    [enteringManga]
+  );
+
+  const handleEnterMangaComplete = useCallback(() => {
+    if (navigatedToMangaRef.current) return;
+    navigatedToMangaRef.current = true;
+    router.push('/manga');
+  }, [router]);
+
   const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
 
   return (
@@ -336,16 +347,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                   className="h-28 w-20 rounded-xl border border-amber-200/20 object-cover shadow-lg"
                 />
                 <div>
-                  <span
-                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${aboutTheme.badgeBg} ${aboutTheme.badgeText}`}
-                  >
-                    Theme: {aboutTheme.name}
+                  <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                    {aboutBook.category}
                   </span>
                   <h3 className="mt-2 font-serif text-xl font-bold text-amber-50">
                     {aboutBook.title}
                   </h3>
                   <p className="mt-1 text-xs text-amber-200/75">
-                    {aboutBook.category} • {aboutBook.language}
+                    {aboutBook.language} Edition
                   </p>
                 </div>
               </div>
@@ -398,19 +407,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         onToggleReadMode={() => setReadMode((v) => !v)}
         onToggleDayMode={() => setDayMode((v) => !v)}
         onOpenRequestModal={() => setRequestModalOpen(true)}
-        onSwitchRealm={(origin) => {
-          unlockAudio();
-          speakDeepAnimeVoice('MANGA SECTION');
-          setRealmOrigin(origin);
-          setEnteringManga(true);
-        }}
+        onSwitchRealm={handleEnterManga}
       />
 
       {enteringManga && (
         <RealmTransitionOverlay
           mode="to-manga"
           origin={realmOrigin}
-          onComplete={() => router.push('/manga')}
+          onComplete={handleEnterMangaComplete}
         />
       )}
 

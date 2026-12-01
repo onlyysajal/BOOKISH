@@ -1,17 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen, Flame, Info, Sparkles, X } from 'lucide-react';
 import type { Book } from '@/lib/books';
-import { getBookTheme } from '@/lib/book-themes';
-import {
-  playBookOpenSound,
-  speakDeepAnimeVoice,
-  speakSweetAnimeGirlVoice,
-  unlockAudio,
-} from '@/lib/page-sound';
+import { getBookSeoProfile } from '@/lib/book-seo';
+import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
 import { CursedMangaScene } from '@/components/three/CursedMangaScene';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
@@ -111,6 +106,7 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   const [realmOrigin, setRealmOrigin] = useState<{ x: number; y: number } | null>(
     null
   );
+  const navigatedRef = useRef(false);
 
   useEffect(() => {
     router.prefetch('/');
@@ -124,12 +120,6 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
       e.preventDefault();
       unlockAudio();
       playBookOpenSound();
-      try {
-        sessionStorage.setItem('bookish_manga_voiced_at', String(Date.now()));
-      } catch {
-        // Ignore storage restrictions
-      }
-      speakDeepAnimeVoice(book.title);
       setAboutBook(null);
       router.push(`/books/${book.slug}`);
     },
@@ -145,13 +135,29 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
     []
   );
 
-  const aboutTheme = aboutBook ? getBookTheme(aboutBook) : null;
+  const handleSwitchToNormal = useCallback(
+    (origin: { x: number; y: number }) => {
+      if (returningToNormal) return;
+      unlockAudio();
+      setRealmOrigin(origin);
+      setReturningToNormal(true);
+    },
+    [returningToNormal]
+  );
+
+  const handleReturnToNormalComplete = useCallback(() => {
+    if (navigatedRef.current) return;
+    navigatedRef.current = true;
+    router.push('/');
+  }, [router]);
+
+  const aboutSeo = aboutBook ? getBookSeoProfile(aboutBook) : null;
 
   return (
     <div className="relative min-h-screen flex flex-col bg-[#05020b] text-indigo-50">
       <CursedMangaScene />
 
-      {aboutBook && aboutTheme && (
+      {aboutBook && aboutSeo && (
         <div
           onClick={() => setAboutBook(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 px-4 backdrop-blur-sm"
@@ -170,13 +176,13 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
                 />
                 <div>
                   <span className="inline-block rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
-                    Cursed Domain Edition
+                    Anime &amp; Manga
                   </span>
                   <h3 className="mt-2 font-serif text-xl font-bold text-white">
                     {aboutBook.title}
                   </h3>
                   <p className="mt-1 text-xs text-indigo-300/80">
-                    Right-to-Left Manga • Dynamic Artwork Backdrop
+                    Right-to-Left Manga Reader
                   </p>
                 </div>
               </div>
@@ -192,7 +198,7 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
 
             <div className="mt-4 rounded-2xl border border-indigo-400/20 bg-black/45 p-4 text-xs sm:text-sm leading-relaxed text-indigo-100/85">
               <p className="font-semibold text-blue-300 mb-1">About This Volume</p>
-              <p>{aboutTheme.aboutSummary}</p>
+              <p>{aboutSeo.summary}</p>
             </div>
 
             <div className="mt-5 flex justify-end gap-2.5">
@@ -220,19 +226,14 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
         totalBooks={books.length}
         isMangaRealm
         onOpenRequestModal={() => setRequestModalOpen(true)}
-        onSwitchRealm={(origin) => {
-          unlockAudio();
-          speakSweetAnimeGirlVoice('NORMAL BOOK SECTION');
-          setRealmOrigin(origin);
-          setReturningToNormal(true);
-        }}
+        onSwitchRealm={handleSwitchToNormal}
       />
 
       {returningToNormal && (
         <RealmTransitionOverlay
           mode="to-normal"
           origin={realmOrigin}
-          onComplete={() => router.push('/')}
+          onComplete={handleReturnToNormalComplete}
         />
       )}
 
@@ -253,8 +254,7 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
             </h1>
             <p className="mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-indigo-200/85 sm:text-sm">
               Enter the cursed anime archive — Jujutsu Kaisen Volumes 1 to 10 in
-              ordered reading sequence. Every volume summons its own cover
-              backdrop inside the 3D reader.
+              ordered reading sequence.
             </p>
           </div>
         </section>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { playMangaThrowSound, speakDeepAnimeVoice } from '@/lib/page-sound';
+import { playMangaThrowSound } from '@/lib/page-sound';
 
 interface MangaThrowAnimationProps {
   bookId: string;
@@ -23,26 +23,19 @@ export function MangaThrowAnimation({
   onComplete,
 }: MangaThrowAnimationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const onCompleteRef = useRef(onComplete);
   const [fadingOut, setFadingOut] = useState(false);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     playMangaThrowSound();
 
-    // Speak the manga name in deep anime voice if not already spoken at click time
-    try {
-      const lastSpokenRaw = sessionStorage.getItem('bookish_manga_voiced_at');
-      const now = Date.now();
-      const recentlySpoken = lastSpokenRaw && now - Number(lastSpokenRaw) < 2200;
-      if (!recentlySpoken) {
-        speakDeepAnimeVoice(title);
-      }
-    } catch {
-      speakDeepAnimeVoice(title);
-    }
-
     const container = containerRef.current;
     if (!container) {
-      const fallback = setTimeout(onComplete, 900);
+      const fallback = setTimeout(() => onCompleteRef.current(), 900);
       return () => clearTimeout(fallback);
     }
 
@@ -265,7 +258,7 @@ export function MangaThrowAnimation({
     rafId = requestAnimationFrame(animate);
     const doneTimer = setTimeout(() => {
       setFadingOut(true);
-      setTimeout(onComplete, 180);
+      setTimeout(() => onCompleteRef.current(), 180);
     }, totalDuration);
 
     return () => {
@@ -279,7 +272,7 @@ export function MangaThrowAnimation({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [bookId, title, onComplete]);
+  }, [bookId, title]);
 
   return (
     <div

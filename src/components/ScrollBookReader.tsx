@@ -68,6 +68,13 @@ export default function ScrollBookReader({
 
   const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [exitingManga, setExitingManga] = useState(false);
+  const handleOpenAnimComplete = useCallback(() => setShowOpeningAnim(false), []);
+  const mangaExitNavigatedRef = useRef(false);
+  const handleExitMangaComplete = useCallback(() => {
+    if (mangaExitNavigatedRef.current) return;
+    mangaExitNavigatedRef.current = true;
+    router.push('/manga');
+  }, [router]);
   const [focusMode, setFocusMode] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [theme, setTheme] = useState<ReadTheme>(
@@ -900,7 +907,7 @@ export default function ScrollBookReader({
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
         </div>
       ) : (
-        <LibraryScene dimmed={true} paused={focusMode} tintHex={bookTheme.accentHex} />
+        <LibraryScene dimmed={true} paused={focusMode} />
       )}
 
       {/* Opening-only animation while PDF loads cleanly underneath */}
@@ -909,14 +916,14 @@ export default function ScrollBookReader({
           <MangaThrowAnimation
             bookId={book.id}
             title={book.title}
-            onComplete={() => setShowOpeningAnim(false)}
+            onComplete={handleOpenAnimComplete}
           />
         ) : (
           <BookOpenAnimation
             bookId={book.id}
             title={book.title}
             spineColor={book.spineColor}
-            onComplete={() => setShowOpeningAnim(false)}
+            onComplete={handleOpenAnimComplete}
           />
         ))}
 
@@ -924,7 +931,7 @@ export default function ScrollBookReader({
       {exitingManga && (
         <MangaBurnExitAnimation
           title={book.title}
-          onComplete={() => router.push('/manga')}
+          onComplete={handleExitMangaComplete}
         />
       )}
 
@@ -975,10 +982,8 @@ export default function ScrollBookReader({
                   className="h-28 w-20 rounded-xl border border-amber-200/20 object-cover shadow-lg"
                 />
                 <div>
-                  <span
-                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${bookTheme.badgeBg} ${bookTheme.badgeText}`}
-                  >
-                    Book Theme: {bookTheme.name}
+                  <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                    {book.category}
                   </span>
                   <h2 className="mt-2 font-serif text-xl font-bold text-amber-50">
                     {book.title}
@@ -1285,7 +1290,7 @@ export default function ScrollBookReader({
             />
             <BookLoader
               title={book.title}
-              subtitle={`Loading in ${bookTheme.name} theme...`}
+              subtitle="Opening BOOKISH reader..."
               progress={loadingProgress}
             />
           </div>
@@ -1514,10 +1519,8 @@ export default function ScrollBookReader({
               className={`rounded-2xl border ${bookTheme.panelBorder} bg-[#130c08]/88 p-5 sm:p-6`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`rounded-full px-3 py-0.5 text-xs font-semibold ${bookTheme.badgeBg} ${bookTheme.badgeText}`}
-                >
-                  {bookTheme.name} Theme • About This Book
+                <span className="rounded-full bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-200">
+                  About This Book
                 </span>
                 <span className="text-xs text-amber-300/75">
                   BOOKISH Protected Reader

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   playCursedBeamSound,
   playHeavenTransitionSound,
@@ -14,27 +14,33 @@ interface RealmTransitionOverlayProps {
 
 const FALLING_NORMAL_BOOKS = [
   { title: 'Atomic Habits', color: '#b45309', left: '6%', delay: '0ms', rotate: '-14deg' },
-  { title: 'The Gita', color: '#991b1b', left: '16%', delay: '80ms', rotate: '9deg' },
-  { title: '1984', color: '#1e3a8a', left: '27%', delay: '40ms', rotate: '-8deg' },
-  { title: 'Sapiens', color: '#065f46', left: '38%', delay: '120ms', rotate: '16deg' },
-  { title: 'Meditations', color: '#78350f', left: '49%', delay: '20ms', rotate: '-11deg' },
-  { title: 'Deep Work', color: '#1d4ed8', left: '60%', delay: '95ms', rotate: '12deg' },
-  { title: 'Alchemist', color: '#92400e', left: '71%', delay: '50ms', rotate: '-15deg' },
-  { title: 'Clean Code', color: '#0f766e', left: '82%', delay: '140ms', rotate: '7deg' },
-  { title: 'Ikigai', color: '#7c2d12', left: '90%', delay: '65ms', rotate: '-9deg' },
+  { title: 'The Gita', color: '#991b1b', left: '16%', delay: '60ms', rotate: '9deg' },
+  { title: '1984', color: '#1e3a8a', left: '27%', delay: '30ms', rotate: '-8deg' },
+  { title: 'Sapiens', color: '#065f46', left: '38%', delay: '90ms', rotate: '16deg' },
+  { title: 'Meditations', color: '#78350f', left: '49%', delay: '15ms', rotate: '-11deg' },
+  { title: 'Deep Work', color: '#1d4ed8', left: '60%', delay: '75ms', rotate: '12deg' },
+  { title: 'Alchemist', color: '#92400e', left: '71%', delay: '40ms', rotate: '-15deg' },
+  { title: 'Clean Code', color: '#0f766e', left: '82%', delay: '105ms', rotate: '7deg' },
+  { title: 'Ikigai', color: '#7c2d12', left: '90%', delay: '50ms', rotate: '-9deg' },
 ];
 
 /**
- * Dramatic full-screen transition between Normal Library (/) and Cursed Manga (/manga):
- * - to-manga: Cursed bluish-purple button bursts into a full-screen electric blue beam
- * - to-normal: Radiant golden Heaven sky illuminates as normal hardcover books fall
- *              across the screen replacing the dark cursed manga realm
+ * Full-screen transition between Normal Library (/) and Cursed Manga (/manga).
+ * Uses ref-guarded single-shot execution so re-renders never replay sound or repeat navigation.
  */
 export function RealmTransitionOverlay({
   mode,
   origin,
   onComplete,
 }: RealmTransitionOverlayProps) {
+  const onCompleteRef = useRef(onComplete);
+  const hasTriggeredRef = useRef(false);
+  const hasCompletedRef = useRef(false);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
   const beamOrigin = useMemo(() => {
     if (origin && origin.x > 0 && origin.y > 0) {
       return `${origin.x}px ${origin.y}px`;
@@ -43,16 +49,25 @@ export function RealmTransitionOverlay({
   }, [origin]);
 
   useEffect(() => {
+    if (hasTriggeredRef.current) return;
+    hasTriggeredRef.current = true;
+
+    const finishOnce = () => {
+      if (hasCompletedRef.current) return;
+      hasCompletedRef.current = true;
+      onCompleteRef.current();
+    };
+
     if (mode === 'to-manga') {
       playCursedBeamSound();
-      const t = setTimeout(onComplete, 1180);
+      const t = setTimeout(finishOnce, 1120);
       return () => clearTimeout(t);
     }
 
     playHeavenTransitionSound();
-    const t = setTimeout(onComplete, 1320);
+    const t = setTimeout(finishOnce, 1220);
     return () => clearTimeout(t);
-  }, [mode, onComplete]);
+  }, [mode]);
 
   if (mode === 'to-manga') {
     return (
@@ -60,16 +75,12 @@ export function RealmTransitionOverlay({
         aria-live="assertive"
         className="fixed inset-0 z-[80] overflow-hidden bg-[#04010c]"
       >
-        {/* Expanding cursed bluish-purple energy burst & full-screen blue beam */}
         <div
           style={{ ['--beam-origin' as string]: beamOrigin }}
           className="cursed-beam-expand pointer-events-none absolute inset-0"
         />
-
-        {/* Horizontal & radial electric blue beam streaks */}
         <div className="cursed-beam-flash pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(96,165,250,0.92)_0%,rgba(99,102,241,0.72)_34%,rgba(88,28,135,0.88)_70%,#04010a_100%)]" />
 
-        {/* Cursed beam core text */}
         <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 text-center">
           <div className="rounded-full border border-blue-300/60 bg-indigo-950/70 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.34em] text-blue-200 shadow-[0_0_32px_rgba(96,165,250,0.85)]">
             Domain Expansion
@@ -85,20 +96,17 @@ export function RealmTransitionOverlay({
     );
   }
 
-  // mode === 'to-normal' : Radiant Heaven sky + falling hardcover normal books
   return (
     <div
       aria-live="assertive"
       className="heaven-fade-in fixed inset-0 z-[80] overflow-hidden bg-gradient-to-b from-sky-200 via-amber-50 to-amber-100"
     >
-      {/* Heaven golden sunbeams & soft luminous clouds */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_14%,rgba(255,255,255,0.98)_0%,rgba(254,243,199,0.88)_36%,rgba(186,230,253,0.75)_72%,rgba(253,230,138,0.68)_100%)]" />
       <div className="pointer-events-none absolute -top-24 left-1/2 h-[380px] w-[720px] -translate-x-1/2 rounded-full bg-white/80 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-white/95 via-amber-50/75 to-transparent" />
 
-      {/* Falling normal hardcover books descending in place of mangas */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {FALLING_NORMAL_BOOKS.map((book, idx) => (
+        {FALLING_NORMAL_BOOKS.map((book) => (
           <div
             key={book.title}
             style={{
@@ -107,11 +115,9 @@ export function RealmTransitionOverlay({
               ['--book-rot' as string]: book.rotate,
               ['--book-color' as string]: book.color,
             }}
-            className={`heaven-falling-book absolute -top-36 flex h-32 w-24 flex-col justify-between rounded-r-md rounded-l-sm border border-amber-200/70 p-2.5 shadow-[0_18px_36px_rgba(120,53,15,0.28)] ${
-              idx % 2 === 0 ? 'duration-1000' : 'duration-1000'
-            }`}
+            className="heaven-falling-book absolute -top-36 flex h-32 w-24 flex-col justify-between rounded-r-md rounded-l-sm border border-amber-200/70 p-2.5 shadow-[0_18px_36px_rgba(120,53,15,0.28)]"
           >
-            <div className="h-full w-full rounded-sm border border-amber-100/35 p-1.5 flex flex-col justify-between">
+            <div className="flex h-full w-full flex-col justify-between rounded-sm border border-amber-100/35 p-1.5">
               <span className="text-[8px] font-bold uppercase tracking-widest text-amber-200/90">
                 Classics
               </span>
@@ -124,7 +130,6 @@ export function RealmTransitionOverlay({
         ))}
       </div>
 
-      {/* Radiant message */}
       <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-4 text-center">
         <span className="rounded-full border border-amber-500/40 bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.28em] text-amber-800 shadow-lg">
           Sanctuary Restored
