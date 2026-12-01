@@ -1,9 +1,14 @@
 import type { Book } from '@/lib/books';
 
 export const SITE_NAME = 'BOOKISH';
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://bookish.vercel.app'
-).replace(/\/+$/, '');
+const rawEnvSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : '') ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+  'https://bookish.vercel.app';
+export const SITE_URL = rawEnvSiteUrl.replace(/\/+$/, '');
 
 export interface FaqItem {
   question: string;
