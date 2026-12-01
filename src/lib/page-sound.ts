@@ -145,7 +145,7 @@ function getMangaSectionAudio(): HTMLAudioElement | null {
   if (typeof window === 'undefined') return null;
   try {
     if (!mangaSectionAudio) {
-      mangaSectionAudio = new Audio('/audio/manga-section.mp3');
+      mangaSectionAudio = new Audio('/audio/manga-section.mp3?v=2');
       mangaSectionAudio.preload = 'auto';
       mangaSectionAudio.volume = 1.0;
     }
