@@ -204,11 +204,11 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
 
   const featuredBooks = useMemo(() => {
     const picks = books.filter((b) =>
-      /12 rules|animal farm|earthshastra|arise|rich|ramayana|gita|chanakya|ambani|buddha/i.test(
+      /jujutsu kaisen|12 rules|animal farm|earthshastra|arise|rich|ramayana|gita|chanakya|ambani|buddha/i.test(
         b.title
       )
     );
-    return (picks.length >= 8 ? picks : books).slice(0, 8);
+    return (picks.length >= 8 ? picks : books).slice(0, 10);
   }, [books]);
 
   const filteredBooks = useMemo(() => {

@@ -35,6 +35,7 @@ export interface BookSeoProfile {
 }
 
 const CATEGORY_SLUG_MAP: Record<string, string> = {
+  'Anime & Manga': 'anime-manga',
   'Self Development': 'self-development',
   'Stock Market & Finance': 'stock-market-finance',
   'Business & Entrepreneurship': 'business-entrepreneurship',
@@ -61,6 +62,28 @@ const CATEGORY_DETAILS: Record<
   string,
   Omit<CategorySeoInfo, 'name' | 'slug'>
 > = {
+  'Anime & Manga': {
+    headline: 'Jujutsu Kaisen (JJK) & Action Anime Manga Volumes — Read Right-to-Left',
+    summary:
+      'Read Jujutsu Kaisen (JJK) Volumes 1 through 10 in authentic right-to-left manga reading flow on BOOKISH. Enjoy razor-sharp ink contrast, two-finger Pinch Zoom, Full Screen mode, and crisp page-turn sound effects.',
+    highlights: [
+      'Authentic right-to-left (RTL) Japanese manga page-turning experience.',
+      'Full Jujutsu Kaisen (JJK) Volumes 1–10 ready to read directly in your browser.',
+      'Crisp original black-and-white ink contrast with Pinch Zoom and Full Screen Mode.',
+    ],
+    faqs: [
+      {
+        question: 'Which Anime & Manga volumes are available on BOOKISH?',
+        answer:
+          'BOOKISH features Jujutsu Kaisen (JJK) Volumes 1 to 10 in the Anime & Manga section, readable online with right-to-left page turning.',
+      },
+      {
+        question: 'Does BOOKISH support right-to-left reading for manga?',
+        answer:
+          'Yes. BOOKISH turns pages from right to left naturally with touch swipe, Pinch Zoom, and Full Screen Mode across Android, iOS, and desktop.',
+      },
+    ],
+  },
   'General Wisdom': {
     headline: 'Hindi & Bilingual Wisdom, Classics & Knowledge Books',
     summary:
@@ -259,6 +282,7 @@ export function getCategorySeoInfo(
 
 // Known authors / attributions detectable deterministically from book titles
 const KNOWN_AUTHOR_RULES: [RegExp, string][] = [
+  [/jujutsu kaisen|\bjjk\b/i, 'Gege Akutami'],
   [/george orwell/i, 'George Orwell'],
   [/12 rules for life/i, 'Jordan B. Peterson'],
   [/kauitilya|kautilya|earthshastra|arthashastra/i, 'Kautilya (Chanakya)'],
@@ -284,6 +308,15 @@ const KNOWN_AUTHOR_RULES: [RegExp, string][] = [
 ];
 
 const TOPIC_INSIGHTS: [RegExp, string, string[]][] = [
+  [
+    /jujutsu kaisen|\bjjk\b|manga|anime/i,
+    'high-stakes supernatural action, Jujutsu sorcery, cursed spirits, and gripping Shonen manga artwork by Gege Akutami',
+    [
+      'Experience Jujutsu Kaisen manga panels in crisp original ink contrast.',
+      'Read naturally from right to left with smooth page-turn animations and paper audio.',
+      'Use Pinch Zoom or Full Screen mode to inspect every detailed fight scene and dialogue bubble.',
+    ],
+  ],
   [
     /stock|share|शेयर|स्टॉक|technical analysis|invest|trading|निवेश/i,
     'market fundamentals, chart patterns, risk management, and disciplined long-term investing in Indian equity markets',

@@ -3,7 +3,22 @@ import path from 'node:path';
 
 const ROOT_FOLDER_ID = '1MbyTqRDwNcoWme2jYMucgLWDTRhEqGCk';
 
+// Standalone shared Drive files (e.g. Anime & Manga volumes) merged into the catalog
+const EXTRA_FILES = [
+  { id: '1hHIS4ATPDCyVkuGbB2CVXFeItDOBiuZ5', fileName: 'Jujutsu Kaisen (JJK) Volume 1.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1p7_ZgDHMsPB86XfKOqbmZSrteT_6phe1', fileName: 'Jujutsu Kaisen (JJK) Volume 2.pdf', rawCategory: 'Anime & Manga' },
+  { id: '19CdGROpCjlAXvQNCps66zCcynCvhLmC4', fileName: 'Jujutsu Kaisen (JJK) Volume 3.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1mwo7yTWnI6ZgO1-ODmjt4rGS5fPMArzW', fileName: 'Jujutsu Kaisen (JJK) Volume 4.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1vyiqa3MunjsLiIlDqF8YPBI3Pg4i34J_', fileName: 'Jujutsu Kaisen (JJK) Volume 5.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1jWL6T9p6pJA3sBlMATVEkmiR_W28JwuK', fileName: 'Jujutsu Kaisen (JJK) Volume 6.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1i_fgWLahqpzGQo_H_DZdwyvl_DxFC3cA', fileName: 'Jujutsu Kaisen (JJK) Volume 7.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1MRcRM_5dXfAHghLgfr9GJts93IvHDeoU', fileName: 'Jujutsu Kaisen (JJK) Volume 8.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1PAYicW4Eecdf4pkS7p2-7gr3g09QrdT_', fileName: 'Jujutsu Kaisen (JJK) Volume 9.pdf', rawCategory: 'Anime & Manga' },
+  { id: '1z6II1SI81Po_LqlcCO_mfL9AIV0JgNk-', fileName: 'Jujutsu Kaisen (JJK) Volume 10.pdf', rawCategory: 'Anime & Manga' },
+];
+
 const FOLDER_CATEGORY_HINTS = {
+  'Anime & Manga': 'Anime & Manga',
   BIOGRAPHY: 'Biography & History',
   'MEDITATION SPIRITUALITY': 'Meditation & Spirituality',
   'MENTAL HEALTH HUMAN BRAIN': 'Mental Health & Mind',
@@ -119,9 +134,10 @@ function makeSlug(title, id, usedSlugs) {
   return candidate;
 }
 
-function detectLanguage(title) {
+function detectLanguage(title, rawFolder) {
   const hasDevanagari = /[\u0900-\u097F]/.test(title);
   const hasLatin = /[a-zA-Z]/.test(title);
+  if (rawFolder === 'Anime & Manga') return 'English';
   if (hasDevanagari && hasLatin) return 'Hindi & English';
   if (hasDevanagari) return 'Hindi';
   if (/hindi/i.test(title)) return 'Hindi';
@@ -186,6 +202,7 @@ async function main() {
   }
 
   await walk(ROOT_FOLDER_ID, []);
+  rawFiles.push(...EXTRA_FILES);
 
   const seenIds = new Set();
   const uniqueFiles = rawFiles.filter((f) => {
@@ -206,7 +223,7 @@ async function main() {
       title,
       fileName: file.fileName,
       category,
-      language: detectLanguage(title),
+      language: detectLanguage(title, file.rawCategory),
       spineColor,
     };
   });

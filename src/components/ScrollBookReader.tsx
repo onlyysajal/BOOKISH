@@ -65,7 +65,9 @@ export default function ScrollBookReader({
   const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [focusMode, setFocusMode] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
-  const [theme, setTheme] = useState<ReadTheme>('sepia');
+  const [theme, setTheme] = useState<ReadTheme>(
+    book.category === 'Anime & Manga' ? 'ivory' : 'sepia'
+  );
   const [zoom, setZoom] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false);

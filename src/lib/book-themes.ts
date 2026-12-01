@@ -14,6 +14,18 @@ export interface BookTheme {
 }
 
 const CATEGORY_THEMES: Record<string, Omit<BookTheme, 'aboutSummary'>> = {
+  'Anime & Manga': {
+    name: 'Cursed Energy',
+    accentHex: '#ef4444',
+    secondaryHex: '#7c3aed',
+    bgGradient:
+      'radial-gradient(ellipse at top, rgba(153, 27, 27, 0.34), rgba(46, 16, 101, 0.42), #07050a)',
+    panelBorder: 'border-red-500/30',
+    badgeBg: 'bg-red-500/20',
+    badgeText: 'text-red-200',
+    readingFocusHint:
+      'Read right-to-left like authentic Japanese manga with Pinch Zoom & Full Screen.',
+  },
   'Meditation & Spirituality': {
     name: 'Sacred Lotus',
     accentHex: '#f59e0b',
