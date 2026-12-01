@@ -110,13 +110,17 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    router.prefetch('/');
+    // Load all manga assets first before background-prefetching normal books
+    const prefetchTimer = setTimeout(() => {
+      router.prefetch('/');
+    }, 2400);
     const handlePageShow = () => {
       navigatedRef.current = false;
       setReturningToNormal(false);
     };
     window.addEventListener('pageshow', handlePageShow);
     return () => {
+      clearTimeout(prefetchTimer);
       window.removeEventListener('pageshow', handlePageShow);
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
     };

@@ -29,6 +29,7 @@ import LibraryScene from '@/components/three/LibraryScene';
 import BookOpenAnimation from '@/components/three/BookOpenAnimation';
 import { MangaThrowAnimation } from '@/components/three/MangaThrowAnimation';
 import { MangaBurnExitAnimation } from '@/components/MangaBurnExitAnimation';
+import { MangaMistLoader } from '@/components/MangaMistLoader';
 import BookLoader from '@/components/BookLoader';
 import {
   playPageTurnSound,
@@ -68,7 +69,9 @@ export default function ScrollBookReader({
 
   const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [exitingManga, setExitingManga] = useState(false);
+  const [mistReady, setMistReady] = useState(false);
   const handleOpenAnimComplete = useCallback(() => setShowOpeningAnim(false), []);
+  const handleMistComplete = useCallback(() => setMistReady(true), []);
   const mangaExitNavigatedRef = useRef(false);
   const handleExitMangaComplete = useCallback(() => {
     if (mangaExitNavigatedRef.current) return;
@@ -927,6 +930,16 @@ export default function ScrollBookReader({
           />
         ))}
 
+      {/* Manga-only "LOST IN MIST" loading screen */}
+      {isManga && !showOpeningAnim && (!pdfDoc || !mistReady) && (
+        <MangaMistLoader
+          title={book.title}
+          progress={loadingProgress}
+          pdfReady={Boolean(pdfDoc)}
+          onComplete={handleMistComplete}
+        />
+      )}
+
       {/* Manga-only burning exit animation */}
       {exitingManga && (
         <MangaBurnExitAnimation
@@ -1280,6 +1293,7 @@ export default function ScrollBookReader({
             </div>
           </div>
         ) : !pdfDoc ? (
+          isManga ? null : (
           <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/92 p-6 sm:p-8 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1294,6 +1308,7 @@ export default function ScrollBookReader({
               progress={loadingProgress}
             />
           </div>
+          )
         ) : (
           <div className="relative flex flex-col items-center w-full">
             {!focusMode && (

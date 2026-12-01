@@ -325,10 +325,13 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       if (enteringManga) return;
       unlockAudio();
       playMangaSectionVoice();
+      router.prefetch('/manga');
+      setShowSuggestions(false);
+      setAboutBook(null);
       setRealmOrigin(origin);
       setEnteringManga(true);
     },
-    [enteringManga]
+    [enteringManga, router]
   );
 
   const handleEnterMangaComplete = useCallback(() => {
@@ -453,7 +456,8 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         dayMode={dayMode}
       />
 
-      <main className="relative z-10 flex-1">
+      {!enteringManga && (
+        <main className="relative z-10 flex-1">
         {/* Top Hero + Search Book Section */}
         <section
           id="search-books"
@@ -788,6 +792,7 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
           )}
         </section>
       </main>
+      )}
 
       <footer
         className={`relative z-10 border-t py-6 px-4 text-center text-xs ${
