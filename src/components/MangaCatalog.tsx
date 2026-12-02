@@ -135,6 +135,10 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   }, []);
 
   useEffect(() => {
+    queueMicrotask(() => {
+      navigatedRef.current = false;
+      setReturningToNormal(false);
+    });
     // Load manga PDF.js engine & Volume 1 Drive metadata first before prefetching normal books
     const warmTimer = setTimeout(() => {
       import('pdfjs-dist').catch(() => {});
@@ -153,6 +157,8 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
       clearTimeout(prefetchTimer);
       window.removeEventListener('pageshow', handlePageShow);
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      navigatedRef.current = false;
+      setReturningToNormal(false);
     };
   }, [books, router, warmMangaStream]);
 

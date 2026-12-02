@@ -202,10 +202,14 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   );
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  // Pre-warm /manga route and Manga Section voice audio lazily
+  // Pre-warm /manga route and reset stale Activity/BFCache transition state
   useEffect(() => {
     router.prefetch('/manga');
     preloadMangaSectionVoice();
+    queueMicrotask(() => {
+      navigatedToMangaRef.current = false;
+      setEnteringManga(false);
+    });
     const handlePageShow = () => {
       navigatedToMangaRef.current = false;
       setEnteringManga(false);
@@ -216,6 +220,8 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       if (fallbackToMangaTimerRef.current) {
         clearTimeout(fallbackToMangaTimerRef.current);
       }
+      navigatedToMangaRef.current = false;
+      setEnteringManga(false);
     };
   }, [router]);
 
