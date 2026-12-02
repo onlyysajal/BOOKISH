@@ -14,14 +14,14 @@ export interface BookTheme {
 }
 
 const UNIFIED_LIBRARY_THEME: Omit<BookTheme, 'aboutSummary'> = {
-  name: 'BOOKISH Library',
-  accentHex: '#f59e0b',
-  secondaryHex: '#d97706',
+  name: 'BOOKISH Midnight Sanctuary',
+  accentHex: '#2dd4bf',
+  secondaryHex: '#38bdf8',
   bgGradient:
-    'radial-gradient(ellipse at top, rgba(146, 64, 14, 0.24), rgba(20, 13, 9, 0.65), #0b0806)',
-  panelBorder: 'border-amber-300/25',
-  badgeBg: 'bg-amber-500/15',
-  badgeText: 'text-amber-200',
+    'radial-gradient(ellipse at top, rgba(14, 116, 144, 0.26), rgba(7, 13, 27, 0.72), #050a14)',
+  panelBorder: 'border-cyan-300/25',
+  badgeBg: 'bg-teal-500/15',
+  badgeText: 'text-teal-200',
   readingFocusHint:
     'Swipe right-to-left, pinch to zoom, or toggle Full Screen for distraction-free reading.',
 };

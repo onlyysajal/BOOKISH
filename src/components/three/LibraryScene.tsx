@@ -156,8 +156,8 @@ export default function LibraryScene({
         container.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
-        const nightFogColor = new THREE.Color(0x120b14);
-        const dayFogColor = new THREE.Color(0xdcc8ab);
+        const nightFogColor = new THREE.Color(0x050b16);
+        const dayFogColor = new THREE.Color(0xcde1f5);
         const fog = new THREE.FogExp2(
           dayModeRef.current ? dayFogColor.getHex() : nightFogColor.getHex(),
           dayModeRef.current ? 0.032 : 0.042
@@ -172,14 +172,14 @@ export default function LibraryScene({
         );
         camera.position.set(0, 1.6, 8.2);
 
-        const ambient = new THREE.AmbientLight(0xffe9c7, dayModeRef.current ? 1.25 : 0.72);
+        const ambient = new THREE.AmbientLight(0xdbeafe, dayModeRef.current ? 1.25 : 0.72);
         scene.add(ambient);
 
         const accentColor = tintHex
           ? new THREE.Color(tintHex)
-          : new THREE.Color(0xffb347);
+          : new THREE.Color(0x2dd4bf);
 
-        const keyLantern = new THREE.PointLight(0xffb85c, 26, 26, 1.4);
+        const keyLantern = new THREE.PointLight(0x38bdf8, 26, 26, 1.4);
         keyLantern.position.set(-2.2, 4.4, 4.5);
         scene.add(keyLantern);
 
@@ -187,11 +187,11 @@ export default function LibraryScene({
         fillLantern.position.set(2.4, 3.8, -1.8);
         scene.add(fillLantern);
 
-        const atriumGlow = new THREE.PointLight(0xffd27d, 28, 32, 1.3);
+        const atriumGlow = new THREE.PointLight(0xe0f2fe, 28, 32, 1.3);
         atriumGlow.position.set(0, 5.8, -11.0);
         scene.add(atriumGlow);
 
-        const rimLight = new THREE.DirectionalLight(0xfff1d6, 1.0);
+        const rimLight = new THREE.DirectionalLight(0xe2e8f0, 1.0);
         rimLight.position.set(0, 9, 6);
         scene.add(rimLight);
 
@@ -199,21 +199,21 @@ export default function LibraryScene({
         const pageTex = createOpenPageTexture();
 
         const woodMat = new THREE.MeshStandardMaterial({
-          color: 0x3b2010,
-          roughness: 0.7,
-          metalness: 0.12,
+          color: 0x0f1b2e,
+          roughness: 0.68,
+          metalness: 0.16,
         });
         const goldTrimMat = new THREE.MeshStandardMaterial({
-          color: 0xe6b84d,
+          color: 0x5eead4,
           roughness: 0.28,
           metalness: 0.8,
-          emissive: 0x5c3a00,
+          emissive: 0x0f766e,
           emissiveIntensity: 0.3,
         });
         const floorMat = new THREE.MeshStandardMaterial({
-          color: 0x1e120b,
+          color: 0x070d19,
           roughness: 0.45,
-          metalness: 0.22,
+          metalness: 0.24,
         });
         const paperEdgeMat = new THREE.MeshStandardMaterial({
           color: 0xf4e6cc,
@@ -570,8 +570,8 @@ export default function LibraryScene({
       aria-hidden="true"
       className={`fixed inset-0 -z-10 overflow-hidden pointer-events-none transition-colors duration-700 ${
         dayMode
-          ? 'bg-[radial-gradient(ellipse_at_top,_#f4e5c8_0%,_#d9bc94_55%,_#b69268_100%)]'
-          : 'bg-[radial-gradient(ellipse_at_top,_#3d2010_0%,_#180d0b_52%,_#090605_100%)]'
+          ? 'bg-[radial-gradient(ellipse_at_top,_#eef6ff_0%,_#cde0f5_55%,_#9fbde0_100%)]'
+          : 'bg-[radial-gradient(ellipse_at_top,_#0f2442_0%,_#070d1b_54%,_#04070f_100%)]'
       }`}
     >
       <div ref={containerRef} className="w-full h-full" />
@@ -580,8 +580,8 @@ export default function LibraryScene({
           dimmed
             ? 'bg-black/78'
             : dayMode
-              ? 'bg-gradient-to-b from-[#fbf5e9]/35 via-[#f3e5cc]/15 to-[#e3cea9]/45'
-              : 'bg-gradient-to-b from-[#0b0705]/18 via-transparent to-[#080504]/62'
+              ? 'bg-gradient-to-b from-[#f8fbff]/35 via-[#e2eefb]/15 to-[#c4dbf3]/45'
+              : 'bg-gradient-to-b from-[#050a14]/22 via-transparent to-[#04070f]/65'
         }`}
       />
     </div>

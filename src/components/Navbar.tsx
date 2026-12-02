@@ -38,8 +38,8 @@ export default function Navbar({
         isMangaRealm
           ? 'border-indigo-400/25 bg-[#070312]/92 text-indigo-50'
           : dayMode
-            ? 'border-amber-900/15 bg-[#fbf4e6]/94 text-[#23160d]'
-            : 'border-amber-200/15 bg-[#0e0907]/92 text-amber-50'
+            ? 'border-slate-900/10 bg-[#f5f9ff]/94 text-slate-900'
+            : 'border-cyan-200/15 bg-[#050a14]/92 text-slate-50'
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 lg:px-8">
@@ -52,7 +52,7 @@ export default function Navbar({
             src="/logo.jpg"
             alt="BOOKISH Logo"
             className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl border object-cover shadow-md transition group-hover:scale-105 ${
-              isMangaRealm ? 'border-indigo-400/60' : 'border-amber-400/45'
+              isMangaRealm ? 'border-indigo-400/60' : 'border-teal-400/50'
             }`}
           />
           <div className="min-w-0">
@@ -64,8 +64,8 @@ export default function Navbar({
                 isMangaRealm
                   ? 'text-indigo-300/85'
                   : dayMode
-                    ? 'text-amber-900/75'
-                    : 'text-amber-300/80'
+                    ? 'text-slate-600'
+                    : 'text-teal-300/85'
               }`}
             >
               {isMangaRealm
@@ -120,11 +120,11 @@ export default function Navbar({
               href="#search-books"
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
                 dayMode
-                  ? 'border-amber-900/20 bg-white/75 text-[#2a1a0f] hover:bg-amber-100'
-                  : 'border-amber-200/15 bg-black/45 text-amber-100 hover:border-amber-300/40'
+                  ? 'border-slate-900/15 bg-white/80 text-slate-900 hover:bg-sky-100'
+                  : 'border-cyan-200/15 bg-[#0a1324]/80 text-slate-100 hover:border-teal-300/45'
               }`}
             >
-              <Search className="h-3.5 w-3.5 text-amber-500" />
+              <Search className="h-3.5 w-3.5 text-teal-400" />
               <span className="hidden sm:inline">Search</span>
             </a>
           )}
@@ -136,8 +136,8 @@ export default function Navbar({
               title={dayMode ? 'Switch to Night Theme' : 'Switch to Day Theme'}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                 dayMode
-                  ? 'border-amber-700/30 bg-amber-400 text-stone-950 shadow-sm'
-                  : 'border-amber-200/20 bg-black/45 text-amber-100 hover:border-amber-300/45'
+                  ? 'border-sky-600/30 bg-sky-500 text-white shadow-sm'
+                  : 'border-cyan-200/20 bg-[#0a1324]/80 text-slate-100 hover:border-teal-300/45'
               }`}
             >
               {dayMode ? (
@@ -147,7 +147,7 @@ export default function Navbar({
                 </>
               ) : (
                 <>
-                  <Moon className="h-3.5 w-3.5 text-amber-300" />
+                  <Moon className="h-3.5 w-3.5 text-sky-300" />
                   <span>Night</span>
                 </>
               )}
@@ -160,10 +160,10 @@ export default function Navbar({
               onClick={onToggleReadMode}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
                 readMode
-                  ? 'border-amber-500 bg-amber-500 text-stone-950'
+                  ? 'border-teal-400 bg-teal-400 text-slate-950'
                   : dayMode
-                    ? 'border-amber-900/20 bg-white/75 text-[#2a1a0f] hover:bg-amber-100'
-                    : 'border-amber-200/20 bg-amber-950/45 text-amber-100 hover:border-amber-300/40'
+                    ? 'border-slate-900/15 bg-white/80 text-slate-900 hover:bg-sky-100'
+                    : 'border-cyan-200/20 bg-[#0b172c]/75 text-slate-100 hover:border-teal-300/45'
               }`}
             >
               <Eye className="h-3.5 w-3.5" />
@@ -181,11 +181,11 @@ export default function Navbar({
                 isMangaRealm
                   ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
                   : dayMode
-                    ? 'border-amber-800/30 bg-[#2b1a0e] text-amber-50 hover:bg-[#3d2515]'
-                    : 'border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                    ? 'border-slate-900/20 bg-slate-900 text-white hover:bg-slate-800'
+                    : 'border-teal-400/45 bg-teal-500/20 text-teal-100 hover:bg-teal-500/30'
               }`}
             >
-              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-amber-400'}`} />
+              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-teal-300'}`} />
               <span className="hidden sm:inline">Request Book</span>
             </button>
           ) : (
@@ -195,11 +195,11 @@ export default function Navbar({
                 isMangaRealm
                   ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
                   : dayMode
-                    ? 'border-amber-800/30 bg-[#2b1a0e] text-amber-50 hover:bg-[#3d2515]'
-                    : 'border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                    ? 'border-slate-900/20 bg-slate-900 text-white hover:bg-slate-800'
+                    : 'border-teal-400/45 bg-teal-500/20 text-teal-100 hover:bg-teal-500/30'
               }`}
             >
-              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-amber-400'}`} />
+              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-teal-300'}`} />
               <span className="hidden sm:inline">Request Book</span>
             </Link>
           )}

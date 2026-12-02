@@ -28,7 +28,7 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0b0806",
+  themeColor: "#050a14",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -119,7 +119,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${cormorant.variable} ${devanagari.variable} h-full antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-[#0b0806] text-amber-50 selection:bg-amber-500/30 selection:text-amber-100">
+      <body className="min-h-full flex flex-col bg-[#050a14] text-slate-50 selection:bg-teal-400/30 selection:text-teal-100">
         {children}
         <Suspense fallback={null}>
           <AiVoiceAssistant />
