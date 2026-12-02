@@ -49,7 +49,7 @@ export default function Navbar({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/logo.jpg"
+            src="/logo.jpg?v=3"
             alt="BOOKISH Logo"
             className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl border object-cover shadow-md transition group-hover:scale-105 ${
               isMangaRealm ? 'border-indigo-400/60' : 'border-teal-400/50'

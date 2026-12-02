@@ -70,12 +70,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/pwa-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/pwa-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icon.png", type: "image/png" },
+      { url: "/favicon.ico?v=3", type: "image/x-icon" },
+      { url: "/pwa-192.png?v=3", sizes: "192x192", type: "image/png" },
+      { url: "/pwa-512.png?v=3", sizes: "512x512", type: "image/png" },
+      { url: "/icon.png?v=3", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    shortcut: "/pwa-192.png",
+    apple: [{ url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico?v=3",
   },
   openGraph: {
     type: "website",
@@ -86,7 +87,7 @@ export const metadata: Metadata = {
       "Read 352 curated Hindi and English books online with summaries, right-to-left page turns, Focus Zoom, ambient music, and Talk-to-Speech.",
     images: [
       {
-        url: "/logo.jpg",
+        url: "/logo.jpg?v=3",
         width: 1024,
         height: 1024,
         alt: "BOOKISH Digital Library Emblem",
@@ -98,7 +99,7 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — 3D Digital Book Library`,
     description:
       "Read 352 curated Hindi and English books online with summaries, Focus Zoom, and Talk-to-Speech.",
-    images: ["/logo.jpg"],
+    images: ["/logo.jpg?v=3"],
   },
   robots: {
     index: true,

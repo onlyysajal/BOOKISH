@@ -268,7 +268,7 @@ export function CyberIntroOverlay({ onComplete }: CyberIntroOverlayProps) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/logo.jpg"
+              src="/logo.jpg?v=3"
               alt="BOOKISH Logo"
               className="h-full w-full object-cover"
             />
