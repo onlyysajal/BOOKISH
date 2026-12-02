@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bookish-pwa-v1';
+const CACHE_NAME = 'bookish-pwa-v2';
 const APP_SHELL = [
   '/',
   '/pwa-192.png',
