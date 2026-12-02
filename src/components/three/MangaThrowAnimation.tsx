@@ -203,7 +203,7 @@ export function MangaThrowAnimation({
     scene.add(mangaGroup);
 
     const startTime = performance.now();
-    const totalDuration = 1080;
+    const totalDuration = 760;
     let rafId = 0;
 
     const animate = (now: number) => {

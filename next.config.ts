@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Permissions-Policy",
-            value: "display-capture=(), camera=(), microphone=()",
+            value: "display-capture=(), camera=(), microphone=(self)",
           },
           {
             key: "X-Content-Type-Options",

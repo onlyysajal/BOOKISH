@@ -2,24 +2,48 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBookById } from '@/lib/books';
 import { createReadToken, verifyReadToken } from '@/lib/read-token';
 
-// Bounded in-memory serverless cache for small/medium PDFs (<= 8 MB, max 32 MB total)
-// so PDF.js sequential Range requests (trailer, xref, pages) resolve in <1ms after first fetch.
+// Bounded in-memory serverless cache for PDFs (<= 24 MB, max 64 MB total) and
+// recent Range slices (<= 2 MB each, max 24 MB total) so manga trailer/xref/page
+// requests resolve instantaneously without repeated Google Drive round-trips.
 interface CachedPdf {
   buffer: Uint8Array;
   createdAt: number;
 }
 
-const MAX_CACHEABLE_BYTES = 8 * 1024 * 1024;
-const MAX_TOTAL_CACHE_BYTES = 32 * 1024 * 1024;
+const MAX_CACHEABLE_BYTES = 24 * 1024 * 1024;
+const MAX_TOTAL_CACHE_BYTES = 64 * 1024 * 1024;
+const MAX_RANGE_CACHEABLE_BYTES = 2 * 1024 * 1024;
+const MAX_TOTAL_RANGE_BYTES = 24 * 1024 * 1024;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const globalCache = globalThis as unknown as {
   __bookishPdfCache?: Map<string, CachedPdf>;
+  __bookishRangeCache?: Map<string, { data: Uint8Array; totalSize: number; contentRange?: string; ts: number }>;
   __bookishMetaCache?: Map<string, { size: number; url: string; ts: number }>;
 };
 
 const pdfCache = (globalCache.__bookishPdfCache ??= new Map());
+const rangeCache = (globalCache.__bookishRangeCache ??= new Map());
 const metaCache = (globalCache.__bookishMetaCache ??= new Map());
+
+function pruneRangeCacheIfNeeded() {
+  const now = Date.now();
+  let totalBytes = 0;
+  for (const [k, v] of rangeCache.entries()) {
+    if (now - v.ts > CACHE_TTL_MS) {
+      rangeCache.delete(k);
+    } else {
+      totalBytes += v.data.byteLength;
+    }
+  }
+  while (totalBytes > MAX_TOTAL_RANGE_BYTES && rangeCache.size > 0) {
+    const oldestKey = rangeCache.keys().next().value;
+    if (!oldestKey) break;
+    const item = rangeCache.get(oldestKey);
+    if (item) totalBytes -= item.data.byteLength;
+    rangeCache.delete(oldestKey);
+  }
+}
 
 function pruneCacheIfNeeded() {
   const now = Date.now();
@@ -144,7 +168,31 @@ async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD
     return serveFromBuffer(cachedPdf.buffer, rangeHeader, method);
   }
 
-  // 2. If file <= 8MB and this is a GET without Range or first chunk, warm full buffer in 1 upstream fetch
+  // 1b. Serve cached Range slice immediately if previously fetched
+  if (method === 'GET' && rangeHeader) {
+    const rangeKey = `${id}:${rangeHeader}`;
+    const cachedSlice = rangeCache.get(rangeKey);
+    if (cachedSlice && Date.now() - cachedSlice.ts < CACHE_TTL_MS) {
+      const headers = new Headers({
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'inline',
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store, private, no-transform',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Content-Length': String(cachedSlice.data.byteLength),
+      });
+      if (cachedSlice.contentRange) {
+        headers.set('Content-Range', cachedSlice.contentRange);
+      }
+      return new NextResponse(Buffer.from(cachedSlice.data), {
+        status: cachedSlice.contentRange ? 206 : 200,
+        headers,
+      });
+    }
+  }
+
+  // 2. If file <= 24MB, warm full buffer in 1 upstream fetch
   const meta = await resolveDriveMeta(id);
   if (
     method === 'GET' &&
@@ -206,6 +254,28 @@ async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD
         if (contentRange) resHeaders.set('Content-Range', contentRange);
         const contentLength = upstream.headers.get('content-length');
         if (contentLength) resHeaders.set('Content-Length', contentLength);
+
+        const lenNum = Number(contentLength || 0);
+        if (
+          method === 'GET' &&
+          rangeHeader &&
+          lenNum > 0 &&
+          lenNum <= MAX_RANGE_CACHEABLE_BYTES
+        ) {
+          const arr = new Uint8Array(await upstream.arrayBuffer());
+          pruneRangeCacheIfNeeded();
+          rangeCache.set(`${id}:${rangeHeader}`, {
+            data: arr,
+            totalSize: lenNum,
+            contentRange: contentRange || undefined,
+            ts: Date.now(),
+          });
+          resHeaders.set('Content-Length', String(arr.byteLength));
+          return new NextResponse(Buffer.from(arr), {
+            status: upstream.status,
+            headers: resHeaders,
+          });
+        }
 
         return new NextResponse(method === 'HEAD' ? null : upstream.body, {
           status: upstream.status,

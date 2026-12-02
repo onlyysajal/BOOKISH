@@ -20,10 +20,12 @@ function MangaCard({
   book,
   onOpen,
   onAbout,
+  onWarm,
 }: {
   book: Book;
   onOpen: (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => void;
   onAbout: (e: React.MouseEvent<HTMLButtonElement>, book: Book) => void;
+  onWarm: (bookId: string) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
@@ -37,6 +39,8 @@ function MangaCard({
     <Link
       href={`/books/${book.slug}`}
       onClick={(e) => onOpen(e, book)}
+      onPointerEnter={() => onWarm(book.id)}
+      onTouchStart={() => onWarm(book.id)}
       className="group relative flex flex-col overflow-hidden rounded-2xl border border-indigo-500/35 bg-[#0c0519]/92 shadow-[0_14px_38px_rgba(30,27,75,0.65)] transition duration-200 hover:-translate-y-1 hover:border-blue-400/75 hover:shadow-[0_0_28px_rgba(99,102,241,0.55)]"
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#120726]">
@@ -108,23 +112,49 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   );
   const navigatedRef = useRef(false);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const warmedIdsRef = useRef<Set<string>>(new Set());
+
+  const warmMangaStream = useCallback((bookId: string) => {
+    if (warmedIdsRef.current.has(bookId)) return;
+    warmedIdsRef.current.add(bookId);
+    fetch(`/api/read/${encodeURIComponent(bookId)}`, {
+      method: 'POST',
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { token?: string; size?: number } | null) => {
+        if (!data?.token) return;
+        try {
+          sessionStorage.setItem(
+            `bookish_read_meta_${bookId}`,
+            JSON.stringify({ token: data.token, size: data.size, ts: Date.now() })
+          );
+        } catch {}
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
-    // Load all manga assets first before background-prefetching normal books
+    // Load manga PDF.js engine & Volume 1 Drive metadata first before prefetching normal books
+    const warmTimer = setTimeout(() => {
+      import('pdfjs-dist').catch(() => {});
+      if (books[0]) warmMangaStream(books[0].id);
+    }, 350);
     const prefetchTimer = setTimeout(() => {
       router.prefetch('/');
-    }, 2400);
+    }, 2600);
     const handlePageShow = () => {
       navigatedRef.current = false;
       setReturningToNormal(false);
     };
     window.addEventListener('pageshow', handlePageShow);
     return () => {
+      clearTimeout(warmTimer);
       clearTimeout(prefetchTimer);
       window.removeEventListener('pageshow', handlePageShow);
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
     };
-  }, [router]);
+  }, [books, router, warmMangaStream]);
 
   const handleOpenManga = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => {
@@ -153,15 +183,23 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
     (origin: { x: number; y: number }) => {
       if (returningToNormal) return;
       unlockAudio();
+      router.prefetch('/');
+      try {
+        sessionStorage.setItem('bookish_skip_cyber_intro', '1');
+      } catch {}
+      setAboutBook(null);
       setRealmOrigin(origin);
       setReturningToNormal(true);
     },
-    [returningToNormal]
+    [returningToNormal, router]
   );
 
   const handleReturnToNormalComplete = useCallback(() => {
     if (navigatedRef.current) return;
     navigatedRef.current = true;
+    try {
+      sessionStorage.setItem('bookish_skip_cyber_intro', '1');
+    } catch {}
     startTransition(() => {
       router.push('/');
     });
@@ -170,7 +208,7 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
       if (typeof window !== 'undefined' && window.location.pathname !== '/') {
         window.location.assign('/');
       }
-    }, 1100);
+    }, 900);
   }, [router]);
 
   const aboutSeo = aboutBook ? getBookSeoProfile(aboutBook) : null;
@@ -264,7 +302,8 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
         onClose={() => setRequestModalOpen(false)}
       />
 
-      <main className="relative z-10 flex-1">
+      {!returningToNormal && (
+        <main className="relative z-10 flex-1">
         <section className="mx-auto max-w-7xl px-3 pt-6 pb-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl rounded-3xl border border-indigo-400/30 bg-[#0a0417]/82 p-6 text-center shadow-[0_0_60px_rgba(79,70,229,0.35)] backdrop-blur-md sm:p-8">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-400/40 bg-indigo-950/75 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
@@ -306,11 +345,13 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
                 book={book}
                 onOpen={handleOpenManga}
                 onAbout={handleAboutManga}
+                onWarm={warmMangaStream}
               />
             ))}
           </div>
         </section>
-      </main>
+        </main>
+      )}
     </div>
   );
 }

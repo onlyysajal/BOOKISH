@@ -32,15 +32,15 @@ export function MangaMistLoader({
   }, [onComplete]);
 
   useEffect(() => {
-    const stepMs = pdfReady ? 18 : 55;
+    const stepMs = pdfReady ? 12 : 40;
     const timer = setInterval(() => {
       setCount((prev) => {
         if (pdfReady) {
-          const step = prev < 85 ? 4 : 2;
+          const step = prev < 80 ? 5 : 3;
           const next = Math.min(100, prev + step);
           if (next >= 100 && !completedRef.current) {
             completedRef.current = true;
-            setTimeout(() => onCompleteRef.current(), 120);
+            setTimeout(() => onCompleteRef.current(), 90);
           }
           return next;
         }

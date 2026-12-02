@@ -25,6 +25,7 @@ import {
   unlockAudio,
 } from '@/lib/page-sound';
 import LibraryScene from '@/components/three/LibraryScene';
+import { CyberIntroOverlay } from '@/components/three/CyberIntroOverlay';
 import Navbar from '@/components/Navbar';
 import RequestBookSection from '@/components/RequestBookSection';
 import { RealmTransitionOverlay } from '@/components/RealmTransitionOverlay';
@@ -193,6 +194,8 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     null
   );
   const [enteringManga, setEnteringManga] = useState(false);
+  const [cyberDone, setCyberDone] = useState(false);
+  const handleCyberComplete = useCallback(() => setCyberDone(true), []);
   const navigatedToMangaRef = useRef(false);
   const fallbackToMangaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
@@ -355,7 +358,8 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
         dayMode ? 'text-[#22150c]' : 'text-amber-50'
       }`}
     >
-      <LibraryScene dimmed={readMode} paused={enteringManga} dayMode={dayMode} />
+      {!cyberDone && <CyberIntroOverlay onComplete={handleCyberComplete} />}
+      <LibraryScene dimmed={readMode} paused={enteringManga || !cyberDone} dayMode={dayMode} />
 
       {/* Per-Book Theme About Modal */}
       {aboutBook && aboutTheme && (
@@ -458,46 +462,45 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
 
       {!enteringManga && (
         <main className="relative z-10 flex-1">
-        {/* Top Hero + Search Book Section */}
+        {/* Redesigned Split-Command Editorial Sanctuary Hero */}
         <section
           id="search-books"
-          className="mx-auto max-w-7xl px-3 pt-5 pb-5 sm:px-6 sm:pt-8 lg:px-8"
+          className="mx-auto max-w-7xl px-3 pt-5 pb-6 sm:px-6 sm:pt-8 lg:px-8"
         >
           <div
-            className={`mx-auto max-w-4xl rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-2xl backdrop-blur-md transition-colors duration-300 ${
+            className={`grid gap-5 rounded-2xl sm:rounded-3xl border p-5 sm:p-7 shadow-2xl backdrop-blur-md transition-colors duration-300 lg:grid-cols-12 lg:items-center ${
               dayMode
                 ? 'border-amber-900/15 bg-[#fffaf0]/92 text-[#22150c] shadow-amber-950/15'
-                : 'border-amber-300/20 bg-[#120b08]/84 text-amber-50 shadow-black/70'
+                : 'border-amber-300/20 bg-[#120b08]/86 text-amber-50 shadow-black/70'
             }`}
           >
-            <div className="flex flex-col items-center text-center">
+            {/* Left Command Column */}
+            <div className="lg:col-span-7 flex flex-col items-start text-left">
               <div
-                className={`mb-2.5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.14em] uppercase ${
+                className={`mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.14em] uppercase ${
                   dayMode
                     ? 'border-amber-700/25 bg-amber-100 text-amber-900'
                     : 'border-amber-400/30 bg-amber-500/15 text-amber-200'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                BOOKISH Digital Reading Sanctuary
+                BOOKISH Digital Sanctuary • {books.length} Books
               </div>
 
-              <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.3rem] lg:leading-[1.08]">
+              <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-5xl lg:text-[3.15rem] lg:leading-[1.06]">
                 Read Timeless Books in 3D
               </h1>
 
               <p
-                className={`mt-2.5 max-w-2xl text-xs leading-relaxed sm:text-sm md:text-base ${
+                className={`mt-2.5 max-w-xl text-xs leading-relaxed sm:text-sm ${
                   dayMode ? 'text-[#5a3d27]' : 'text-amber-100/80'
                 }`}
               >
-                Kindle-inspired serverless reading room with {books.length} books,
-                right-to-left page turning, continuous reading music, fast
-                Talk-to-Speech, and Focus Zoom.
+                Command your library by voice (&ldquo;next&rdquo;, &ldquo;turn the page&rdquo;, &ldquo;aage&rdquo;), explore {categories.length} curated shelves, or enter the cursed Manga realm.
               </p>
 
               {/* Search Bar */}
-              <div className="relative mt-5 w-full max-w-2xl text-left">
+              <div className="relative mt-5 w-full">
                 <div className="relative flex items-center">
                   <Search className="pointer-events-none absolute left-4 h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
                   <input
@@ -563,25 +566,72 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                 )}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs">
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px]">
                 {[
-                  { icon: BookOpen, label: 'Right-to-Left Pages' },
-                  { icon: Music, label: 'Ambient Reading Music' },
-                  { icon: Volume2, label: 'Talk-to-Speech' },
-                  { icon: Eye, label: 'Focus Zoom Mode' },
-                  { icon: Lock, label: 'Protected Reader' },
+                  { icon: BookOpen, label: 'RTL Pages' },
+                  { icon: Music, label: 'Ambient Music' },
+                  { icon: Volume2, label: 'Voice Turn & TTS' },
+                  { icon: Eye, label: 'Focus Zoom' },
+                  { icon: Lock, label: 'Protected' },
                 ].map(({ icon: Icon, label }) => (
                   <span
                     key={label}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
                       dayMode
                         ? 'border-amber-900/15 bg-amber-100/75 text-[#3b2514]'
                         : 'border-amber-200/15 bg-black/45 text-amber-200/90'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5 text-amber-500" />
+                    <Icon className="h-3 w-3 text-amber-500" />
                     {label}
                   </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Right Spotlight Showcase Column */}
+            <div
+              className={`lg:col-span-5 rounded-2xl border p-4 ${
+                dayMode
+                  ? 'border-amber-900/15 bg-amber-50/75'
+                  : 'border-amber-200/15 bg-black/45'
+              }`}
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-400">
+                  Spotlight Picks
+                </span>
+                <span className="text-[11px] text-amber-300/75">1-Click Read</span>
+              </div>
+              <div className="space-y-2.5">
+                {featuredBooks.slice(0, 3).map((spot) => (
+                  <Link
+                    key={`spot-${spot.id}`}
+                    href={`/books/${spot.slug}`}
+                    onClick={(e) => handleOpenBook(e, spot)}
+                    className={`group flex items-center gap-3 rounded-xl border p-2 transition hover:-translate-y-0.5 ${
+                      dayMode
+                        ? 'border-amber-900/10 bg-white/85 hover:border-amber-600/45'
+                        : 'border-amber-200/10 bg-[#1a110b]/85 hover:border-amber-400/50'
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(spot.id)}=w160`}
+                      alt={spot.title}
+                      referrerPolicy="no-referrer"
+                      className="h-14 w-10 shrink-0 rounded-md object-cover shadow"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-serif text-sm font-semibold group-hover:text-amber-400 transition">
+                        {spot.title}
+                      </p>
+                      <p className="truncate text-[11px] text-amber-300/75">
+                        {spot.category} • {spot.language}
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-amber-400/80 transition group-hover:translate-x-0.5" />
+                  </Link>
                 ))}
               </div>
             </div>

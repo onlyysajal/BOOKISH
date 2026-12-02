@@ -317,21 +317,44 @@ export default function ScrollBookReader({
         setLoadError(null);
         setLoadingProgress(25);
 
+        // Reuse pre-warmed session token/size if hovered/preloaded in the last 45s
+        let cachedMeta: { token: string; size?: number; ts: number } | null = null;
+        try {
+          const raw = sessionStorage.getItem(`bookish_read_meta_${book.id}`);
+          if (raw) {
+            const parsed = JSON.parse(raw) as { token: string; size?: number; ts: number };
+            if (parsed.token && Date.now() - parsed.ts < 45000) {
+              cachedMeta = parsed;
+            }
+          }
+        } catch {}
+
         const [tokenRes, pdfjs] = await Promise.all([
-          fetch(`/api/read/${encodeURIComponent(book.id)}`, {
-            method: 'POST',
-            cache: 'no-store',
-          }),
+          cachedMeta
+            ? Promise.resolve(null)
+            : fetch(`/api/read/${encodeURIComponent(book.id)}`, {
+                method: 'POST',
+                cache: 'no-store',
+              }),
           import('pdfjs-dist'),
         ]);
 
-        if (!tokenRes.ok) {
-          throw new Error('Could not authorize reader session');
+        let token: string;
+        let size: number | undefined;
+        if (cachedMeta) {
+          token = cachedMeta.token;
+          size = cachedMeta.size;
+        } else {
+          if (!tokenRes || !tokenRes.ok) {
+            throw new Error('Could not authorize reader session');
+          }
+          const json = (await tokenRes.json()) as {
+            token: string;
+            size?: number;
+          };
+          token = json.token;
+          size = json.size;
         }
-        const { token, size } = (await tokenRes.json()) as {
-          token: string;
-          size?: number;
-        };
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
         // Single-shot fast load for books <= 3.8 MB (zero Range round-trips!)
@@ -351,14 +374,16 @@ export default function ScrollBookReader({
             data: new Uint8Array(buf),
           });
         } else {
+          // Use compact 256 KB Range slices with stream disabled for manga so Page 1
+          // renders immediately without downloading the full multi-megabyte volume first.
           loadingTask = pdfjs.getDocument({
             url: `/api/read/${encodeURIComponent(book.id)}`,
             httpHeaders: {
               'x-bookish-token': token,
             },
-            rangeChunkSize: 1048576, // 1 MB fast serverless Range chunks
+            rangeChunkSize: isManga ? 262144 : 524288,
             disableAutoFetch: true,
-            disableStream: false,
+            disableStream: true,
           });
         }
 
@@ -401,7 +426,7 @@ export default function ScrollBookReader({
         loadingTask.destroy().catch(() => {});
       }
     };
-  }, [book.id]);
+  }, [book.id, isManga]);
 
   // Double-buffered offscreen canvas rendering -> ZERO flicker/resize glitch on page turns!
   useEffect(() => {
@@ -560,6 +585,39 @@ export default function ScrollBookReader({
     },
     [numPages, currentPage, soundEnabled, stopSpeech]
   );
+
+  // Voice commands from bottom-left AI Assistant ("turn the page", "next", "aage", etc.)
+  useEffect(() => {
+    const onVoiceCommand = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ action?: string }>).detail;
+      if (!detail?.action) return;
+      unlockAudio();
+      switch (detail.action) {
+        case 'next_page':
+          goToPage(currentPage + 1);
+          break;
+        case 'prev_page':
+          goToPage(currentPage - 1);
+          break;
+        case 'zoom_in':
+          setZoom((z) => Math.min(2.8, +(z + 0.25).toFixed(2)));
+          break;
+        case 'zoom_out':
+          setZoom((z) => Math.max(0.75, +(z - 0.25).toFixed(2)));
+          break;
+        case 'fullscreen':
+          if (focusMode) exitFocusMode();
+          else enterFocusMode();
+          break;
+        case 'tts_toggle':
+          void startSpeakingPageRef.current?.(currentPage);
+          break;
+      }
+    };
+
+    window.addEventListener('bookish:voice-command', onVoiceCommand);
+    return () => window.removeEventListener('bookish:voice-command', onVoiceCommand);
+  }, [currentPage, focusMode, goToPage, enterFocusMode, exitFocusMode]);
 
   const toggleMusic = useCallback(() => {
     unlockAudio();

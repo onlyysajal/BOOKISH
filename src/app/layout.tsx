@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import {
   Cormorant_Garamond,
@@ -6,6 +7,7 @@ import {
 } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "@/lib/book-seo";
 import PwaManager from "@/components/PwaManager";
+import { AiVoiceAssistant } from "@/components/three/AiVoiceAssistant";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -119,6 +121,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[#0b0806] text-amber-50 selection:bg-amber-500/30 selection:text-amber-100">
         {children}
+        <Suspense fallback={null}>
+          <AiVoiceAssistant />
+        </Suspense>
         <PwaManager />
       </body>
     </html>
