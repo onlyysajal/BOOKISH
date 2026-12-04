@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { Book } from '@/lib/books';
 import { getBookSeoProfile } from '@/lib/book-seo';
+import { warmMangaBook } from '@/lib/manga-preload';
 import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
 import { CursedMangaScene } from '@/components/three/CursedMangaScene';
 import Navbar from '@/components/Navbar';
@@ -43,7 +44,7 @@ function MangaCard({
   book: Book;
   onOpen: (e: React.MouseEvent<HTMLAnchorElement>, book: Book) => void;
   onAbout: (e: React.MouseEvent<HTMLButtonElement>, book: Book) => void;
-  onWarm: (bookId: string) => void;
+  onWarm: (book: Book) => void;
   shelf?: boolean;
 }) {
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -81,8 +82,9 @@ function MangaCard({
     <Link
       href={`/books/${book.slug}`}
       onClick={(e) => onOpen(e, book)}
-      onPointerEnter={() => onWarm(book.id)}
-      onTouchStart={() => onWarm(book.id)}
+      onPointerEnter={() => onWarm(book)}
+      onFocus={() => onWarm(book)}
+      onTouchStart={() => onWarm(book)}
       className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-[#0c0519]/92 shadow-[0_14px_38px_rgba(30,27,75,0.65)] transition duration-200 hover:-translate-y-1 ${
         isSpy
           ? 'border-emerald-400/35 hover:border-rose-400/75 hover:shadow-[0_0_28px_rgba(244,63,94,0.45)]'
@@ -178,25 +180,15 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const warmedIdsRef = useRef<Set<string>>(new Set());
 
-  const warmMangaStream = useCallback((bookId: string) => {
-    if (warmedIdsRef.current.has(bookId)) return;
-    warmedIdsRef.current.add(bookId);
-    fetch(`/api/read/${encodeURIComponent(bookId)}`, {
-      method: 'POST',
-      cache: 'no-store',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { token?: string; size?: number } | null) => {
-        if (!data?.token) return;
-        try {
-          sessionStorage.setItem(
-            `bookish_read_meta_${bookId}`,
-            JSON.stringify({ token: data.token, size: data.size, ts: Date.now() })
-          );
-        } catch {}
-      })
-      .catch(() => {});
-  }, []);
+  const warmMangaStream = useCallback(
+    (book: Book) => {
+      if (warmedIdsRef.current.has(book.id)) return;
+      warmedIdsRef.current.add(book.id);
+      router.prefetch(`/books/${book.slug}`);
+      warmMangaBook(book.id, book.localSize);
+    },
+    [router]
+  );
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -205,8 +197,13 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
     });
     const warmTimer = setTimeout(() => {
       import('pdfjs-dist').catch(() => {});
-      if (books[0]) warmMangaStream(books[0].id);
-    }, 350);
+      const firstSpy = books.find((b) => /spy\s*x\s*family/i.test(b.title));
+      const firstJjk = books.find((b) => /jujutsu\s*kaisen/i.test(b.title));
+      if (firstSpy) warmMangaStream(firstSpy);
+      if (firstJjk) {
+        setTimeout(() => warmMangaStream(firstJjk), 250);
+      }
+    }, 300);
     const prefetchTimer = setTimeout(() => {
       router.prefetch('/');
     }, 2600);
@@ -499,7 +496,8 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
                   <Link
                     href={`/books/${spyBooks[0].slug}`}
                     onClick={(e) => handleOpenManga(e, spyBooks[0])}
-                    onPointerEnter={() => warmMangaStream(spyBooks[0].id)}
+                    onPointerEnter={() => warmMangaStream(spyBooks[0])}
+                    onTouchStart={() => warmMangaStream(spyBooks[0])}
                     className="group flex items-center gap-3.5 rounded-2xl border border-emerald-400/35 bg-gradient-to-r from-[#071f18]/90 via-[#0d1024]/90 to-[#1e0a1a]/90 p-3 shadow-lg transition hover:-translate-y-0.5 hover:border-rose-400/70"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -527,7 +525,8 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
                   <Link
                     href={`/books/${jjkBooks[0].slug}`}
                     onClick={(e) => handleOpenManga(e, jjkBooks[0])}
-                    onPointerEnter={() => warmMangaStream(jjkBooks[0].id)}
+                    onPointerEnter={() => warmMangaStream(jjkBooks[0])}
+                    onTouchStart={() => warmMangaStream(jjkBooks[0])}
                     className="group flex items-center gap-3.5 rounded-2xl border border-indigo-400/35 bg-gradient-to-r from-[#120729]/90 via-[#0d0822]/90 to-[#1f081e]/90 p-3 shadow-lg transition hover:-translate-y-0.5 hover:border-blue-400/70"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}

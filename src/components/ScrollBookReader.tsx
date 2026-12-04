@@ -44,6 +44,13 @@ import {
   pickClearVoice,
   splitIntoClearSentences,
 } from '@/lib/tts-helper';
+import {
+  addCachedSpan,
+  ensureBookToken,
+  ensureMangaBootLoaded,
+  getBookChunkSize,
+  getCachedSlice,
+} from '@/lib/manga-preload';
 
 type ReadTheme = 'ivory' | 'sepia' | 'midnight';
 
@@ -70,7 +77,13 @@ export default function ScrollBookReader({
   const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [exitingManga, setExitingManga] = useState(false);
   const [mistReady, setMistReady] = useState(false);
-  const handleOpenAnimComplete = useCallback(() => setShowOpeningAnim(false), []);
+  const hasFirstPaintRef = useRef(false);
+  const handleOpenAnimComplete = useCallback(() => {
+    setShowOpeningAnim(false);
+    if (hasFirstPaintRef.current) {
+      setMistReady(true);
+    }
+  }, []);
   const handleMistComplete = useCallback(() => setMistReady(true), []);
   const mangaExitNavigatedRef = useRef(false);
   const handleExitMangaComplete = useCallback(() => {
@@ -120,6 +133,9 @@ export default function ScrollBookReader({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mangaBgCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const renderedCacheRef = useRef<
+    Map<string, { canvas: HTMLCanvasElement; widthPx: number; heightPx: number }>
+  >(new Map());
   const [mangaBgReady, setMangaBgReady] = useState(false);
   const [mangaBgImgSrc, setMangaBgImgSrc] = useState(
     book.coverUrl ||
@@ -310,54 +326,30 @@ export default function ScrollBookReader({
     };
   }, []);
 
-  // Fast parallel PDF loading: receives exact file `size` from POST so PDF.js skips blind GET!
+  // Fast parallel PDF loading: reuses pre-warmed boot bundle + length so PDF.js skips blind GETs!
   useEffect(() => {
     let active = true;
     let loadingTask: PDFDocumentLoadingTask | null = null;
+    const rangeAbort = new AbortController();
 
     const loadBook = async () => {
       try {
         setLoadError(null);
         setLoadingProgress(25);
 
-        // Reuse pre-warmed session token/size if hovered/preloaded in the last 45s
-        let cachedMeta: { token: string; size?: number; ts: number } | null = null;
-        try {
-          const raw = sessionStorage.getItem(`bookish_read_meta_${book.id}`);
-          if (raw) {
-            const parsed = JSON.parse(raw) as { token: string; size?: number; ts: number };
-            if (parsed.token && Date.now() - parsed.ts < 45000) {
-              cachedMeta = parsed;
-            }
-          }
-        } catch {}
-
-        const [tokenRes, pdfjs] = await Promise.all([
-          cachedMeta
-            ? Promise.resolve(null)
-            : fetch(`/api/read/${encodeURIComponent(book.id)}`, {
-                method: 'POST',
-                cache: 'no-store',
-              }),
+        const [auth, pdfjs] = await Promise.all([
+          isManga
+            ? ensureMangaBootLoaded(book.id, book.localSize)
+            : ensureBookToken(book.id, book.localSize),
           import('pdfjs-dist'),
         ]);
 
-        let token: string;
-        let size: number | undefined;
-        if (cachedMeta) {
-          token = cachedMeta.token;
-          size = cachedMeta.size;
-        } else {
-          if (!tokenRes || !tokenRes.ok) {
-            throw new Error('Could not authorize reader session');
-          }
-          const json = (await tokenRes.json()) as {
-            token: string;
-            size?: number;
-          };
-          token = json.token;
-          size = json.size;
+        if (!active) return;
+        if (!auth?.token) {
+          throw new Error('Could not authorize reader session');
         }
+        const token = auth.token;
+        const size = auth.size || book.localSize;
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
         // Single-shot fast load for books <= 3.8 MB (zero Range round-trips!)
@@ -376,9 +368,52 @@ export default function ScrollBookReader({
           loadingTask = pdfjs.getDocument({
             data: new Uint8Array(buf),
           });
+        } else if (isManga && size && size > 0) {
+          // Pre-seeded sparse transport: boot pack + Page 1 slices resolve from RAM in 0ms
+          const rangeTransport = new pdfjs.PDFDataRangeTransport(size, null);
+          rangeTransport.requestDataRange = (begin: number, end: number) => {
+            if (!active) return;
+            const cached = getCachedSlice(book.id, begin, end);
+            if (cached) {
+              rangeTransport.onDataRange(begin, cached);
+              return;
+            }
+            fetch(`/api/read/${encodeURIComponent(book.id)}`, {
+              headers: {
+                'x-bookish-token': token,
+                Range: `bytes=${begin}-${end - 1}`,
+              },
+              signal: rangeAbort.signal,
+            })
+              .then(async (res) => {
+                if (!res.ok && res.status !== 206) {
+                  throw new Error(`HTTP ${res.status}`);
+                }
+                const arr = new Uint8Array(await res.arrayBuffer());
+                addCachedSpan(book.id, begin, arr);
+                if (active) {
+                  rangeTransport.onDataRange(begin, arr);
+                }
+              })
+              .catch(() => {
+                if (active) {
+                  try {
+                    rangeTransport.onDataRange(begin, new Uint8Array(0));
+                  } catch {}
+                }
+              });
+          };
+
+          loadingTask = pdfjs.getDocument({
+            range: rangeTransport,
+            rangeChunkSize: getBookChunkSize(
+              book.id,
+              book.localPath ? 16384 : 262144
+            ),
+            disableAutoFetch: true,
+            disableStream: true,
+          });
         } else {
-          // Use compact 256 KB Range slices with stream disabled for manga so Page 1
-          // renders immediately without downloading the full multi-megabyte volume first.
           loadingTask = pdfjs.getDocument({
             url: `/api/read/${encodeURIComponent(book.id)}`,
             httpHeaders: {
@@ -425,118 +460,166 @@ export default function ScrollBookReader({
 
     return () => {
       active = false;
+      rangeAbort.abort();
       if (loadingTask) {
         loadingTask.destroy().catch(() => {});
       }
     };
-  }, [book.id, isManga]);
+  }, [book.id, book.localPath, book.localSize, isManga]);
 
-  // Double-buffered offscreen canvas rendering -> ZERO flicker/resize glitch on page turns!
+  // Double-buffered offscreen canvas rendering + pre-rendered next page cache -> instantaneous turns!
   useEffect(() => {
     if (!pdfDoc) return;
     let cancelled = false;
-    let renderTask: RenderTask | null = null;
+    let activeRenderTask: RenderTask | null = null;
+    let prefetchRenderTask: RenderTask | null = null;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const makeCacheKey = (pageNum: number) =>
+      `${book.id}:${pageNum}:${Math.round(zoom * 100)}:${focusMode ? 1 : 0}:${viewportEpoch}`;
+
+    const paintCachedToStage = (
+      targetCanvas: HTMLCanvasElement,
+      entry: { canvas: HTMLCanvasElement; widthPx: number; heightPx: number },
+      pageNum: number
+    ) => {
+      targetCanvas.width = entry.canvas.width;
+      targetCanvas.height = entry.canvas.height;
+      targetCanvas.style.width = `${entry.widthPx}px`;
+      targetCanvas.style.height = `${entry.heightPx}px`;
+      const ctx = targetCanvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(entry.canvas, 0, 0);
+      }
+      hasFirstPaintRef.current = true;
+      setHasFirstPaint(true);
+
+      if (isManga && pageNum === 1 && mangaBgCanvasRef.current) {
+        const bgCanvas = mangaBgCanvasRef.current;
+        bgCanvas.width = Math.min(640, entry.canvas.width);
+        bgCanvas.height = Math.round(
+          (entry.canvas.height / Math.max(1, entry.canvas.width)) * bgCanvas.width
+        );
+        const bgCtx = bgCanvas.getContext('2d');
+        if (bgCtx) {
+          bgCtx.drawImage(entry.canvas, 0, 0, bgCanvas.width, bgCanvas.height);
+          setMangaBgReady(true);
+        }
+      }
+    };
+
+    const renderPageToBuffer = async (pageNum: number, isPrefetch: boolean) => {
+      const page = await pdfDoc.getPage(pageNum);
+      if (cancelled) return null;
+
+      const isMobile = window.innerWidth < 768;
+      const baseViewport = page.getViewport({ scale: 1 });
+      const maxStageW = focusMode
+        ? window.innerWidth - 10
+        : Math.min(820, window.innerWidth - 28);
+      const maxStageH = focusMode
+        ? window.innerHeight - 64
+        : Math.max(420, window.innerHeight - 205);
+
+      const baseScale = Math.min(
+        maxStageW / baseViewport.width,
+        maxStageH / baseViewport.height
+      );
+      const scale = Math.max(0.45, baseScale * zoom);
+      const viewport = page.getViewport({ scale });
+
+      const rawDpr = window.devicePixelRatio || 1;
+      const targetDpr = isManga
+        ? Math.min(Math.max(rawDpr, 1.35), 2.0)
+        : Math.min(Math.max(rawDpr, isMobile ? 1.85 : 1.65), 2.5);
+      const maxDimCap = isManga ? 2200 : 2800;
+      const safeDpr = Math.min(
+        targetDpr,
+        maxDimCap / Math.max(1, viewport.width),
+        maxDimCap / Math.max(1, viewport.height)
+      );
+      const dpr = Math.max(1, safeDpr);
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = Math.floor(viewport.width * dpr);
+      offscreen.height = Math.floor(viewport.height * dpr);
+
+      const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
+      const task = page.render({
+        canvas: offscreen,
+        viewport,
+        transform,
+        intent: 'display',
+      });
+      if (isPrefetch) prefetchRenderTask = task;
+      else activeRenderTask = task;
+
+      await task.promise;
+      if (cancelled) return null;
+
+      const entry = {
+        canvas: offscreen,
+        widthPx: Math.floor(viewport.width),
+        heightPx: Math.floor(viewport.height),
+      };
+      const cache = renderedCacheRef.current;
+      if (cache.size >= 4) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey) cache.delete(oldestKey);
+      }
+      cache.set(makeCacheKey(pageNum), entry);
+      return { entry, page, baseViewport };
+    };
 
     const renderActivePage = async () => {
       const targetCanvas = canvasRef.current;
       if (!targetCanvas) return;
 
       try {
-        const page = await pdfDoc.getPage(currentPage);
-        if (cancelled) return;
+        const key = makeCacheKey(currentPage);
+        const cached = renderedCacheRef.current.get(key);
+        let pageForText: Awaited<ReturnType<PDFDocumentProxy['getPage']>> | null = null;
+        let baseHeight = 0;
 
-        const isMobile = window.innerWidth < 768;
-        const baseViewport = page.getViewport({ scale: 1 });
-        const maxStageW = focusMode
-          ? window.innerWidth - 10
-          : Math.min(820, window.innerWidth - 28);
-        const maxStageH = focusMode
-          ? window.innerHeight - 64
-          : Math.max(420, window.innerHeight - 205);
-
-        const baseScale = Math.min(
-          maxStageW / baseViewport.width,
-          maxStageH / baseViewport.height
-        );
-        const scale = Math.max(0.45, baseScale * zoom);
-        const viewport = page.getViewport({ scale });
-
-        // High-DPI supersampling for razor-sharp Hindi & English text visibility,
-        // safely capped at 2800px max dimension so mobile GPUs stay fast.
-        const rawDpr = window.devicePixelRatio || 1;
-        const targetDpr = Math.min(Math.max(rawDpr, isMobile ? 1.85 : 1.65), 2.5);
-        const maxDimCap = 2800;
-        const safeDpr = Math.min(
-          targetDpr,
-          maxDimCap / Math.max(1, viewport.width),
-          maxDimCap / Math.max(1, viewport.height)
-        );
-        const dpr = Math.max(1, safeDpr);
-
-        const offscreen = document.createElement('canvas');
-        offscreen.width = Math.floor(viewport.width * dpr);
-        offscreen.height = Math.floor(viewport.height * dpr);
-
-        const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
-        renderTask = page.render({
-          canvas: offscreen,
-          viewport,
-          transform,
-          intent: 'display',
-        });
-        await renderTask.promise;
-        if (cancelled) return;
-
-        // Atomic swap onto visible canvas with high-quality smoothing
-        targetCanvas.width = offscreen.width;
-        targetCanvas.height = offscreen.height;
-        targetCanvas.style.width = `${Math.floor(viewport.width)}px`;
-        targetCanvas.style.height = `${Math.floor(viewport.height)}px`;
-        const ctx = targetCanvas.getContext('2d');
-        if (ctx) {
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(offscreen, 0, 0);
-        }
-        setHasFirstPaint(true);
-
-        // For Anime & Manga: paint Page 1 (or current manga page cover artwork) onto the full-screen background canvas
-        if (isManga && currentPage === 1 && mangaBgCanvasRef.current) {
-          const bgCanvas = mangaBgCanvasRef.current;
-          bgCanvas.width = Math.min(640, offscreen.width);
-          bgCanvas.height = Math.round(
-            (offscreen.height / Math.max(1, offscreen.width)) * bgCanvas.width
-          );
-          const bgCtx = bgCanvas.getContext('2d');
-          if (bgCtx) {
-            bgCtx.drawImage(offscreen, 0, 0, bgCanvas.width, bgCanvas.height);
-            setMangaBgReady(true);
-          }
+        if (cached) {
+          paintCachedToStage(targetCanvas, cached, currentPage);
+        } else {
+          const rendered = await renderPageToBuffer(currentPage, false);
+          if (!rendered || cancelled) return;
+          paintCachedToStage(targetCanvas, rendered.entry, currentPage);
+          pageForText = rendered.page;
+          baseHeight = rendered.baseViewport.height;
         }
 
-        // Pre-extract clean geometry-aware text for Talk-to-Speech & warm next page metadata
-        idleTimer = setTimeout(() => {
+        // Pre-render next page cleanly on idle so flipping forward feels instant
+        idleTimer = setTimeout(async () => {
           if (cancelled) return;
-          if (!pageTextCacheRef.current.has(currentPage)) {
-            page
+          if (!isManga && pageForText && !pageTextCacheRef.current.has(currentPage)) {
+            pageForText
               .getTextContent()
               .then((tc) => {
                 const raw = extractAccuratePageText(
                   tc.items as Parameters<typeof extractAccuratePageText>[0],
-                  baseViewport.height
+                  baseHeight
                 );
-                pageTextCacheRef.current.set(
-                  currentPage,
-                  cleanPdfTextForSpeech(raw)
-                );
+                pageTextCacheRef.current.set(currentPage, cleanPdfTextForSpeech(raw));
               })
               .catch(() => {});
           }
-          if (currentPage < pdfDoc.numPages) {
-            pdfDoc.getPage(currentPage + 1).catch(() => {});
+          const nextPageNum = currentPage + 1;
+          if (nextPageNum <= pdfDoc.numPages) {
+            const nextKey = makeCacheKey(nextPageNum);
+            if (!renderedCacheRef.current.has(nextKey)) {
+              try {
+                await renderPageToBuffer(nextPageNum, true);
+              } catch {
+                // Ignore cancelled pre-render
+              }
+            }
           }
-        }, 160);
+        }, 90);
       } catch {
         // Ignore cancelled renders on fast paging
       }
@@ -548,12 +631,13 @@ export default function ScrollBookReader({
       cancelled = true;
       if (idleTimer) clearTimeout(idleTimer);
       try {
-        renderTask?.cancel();
-      } catch {
-        // Ignore cancel errors
-      }
+        activeRenderTask?.cancel();
+      } catch {}
+      try {
+        prefetchRenderTask?.cancel();
+      } catch {}
     };
-  }, [pdfDoc, currentPage, zoom, focusMode, viewportEpoch, isManga]);
+  }, [book.id, pdfDoc, currentPage, zoom, focusMode, viewportEpoch, isManga]);
 
   const stopSpeech = useCallback(() => {
     ttsActiveRef.current = false;
@@ -980,6 +1064,7 @@ export default function ScrollBookReader({
           <MangaThrowAnimation
             bookId={book.id}
             title={book.title}
+            coverUrl={book.coverUrl}
             onComplete={handleOpenAnimComplete}
           />
         ) : (
@@ -992,11 +1077,11 @@ export default function ScrollBookReader({
         ))}
 
       {/* Manga-only "LOST IN MIST" loading screen */}
-      {isManga && !showOpeningAnim && (!pdfDoc || !mistReady) && (
+      {isManga && !showOpeningAnim && !mistReady && (
         <MangaMistLoader
           title={book.title}
           progress={loadingProgress}
-          pdfReady={Boolean(pdfDoc)}
+          pdfReady={Boolean(pdfDoc) && hasFirstPaint}
           onComplete={handleMistComplete}
         />
       )}

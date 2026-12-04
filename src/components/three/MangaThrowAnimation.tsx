@@ -7,6 +7,7 @@ import { playMangaThrowSound } from '@/lib/page-sound';
 interface MangaThrowAnimationProps {
   bookId: string;
   title: string;
+  coverUrl?: string;
   onComplete: () => void;
 }
 
@@ -15,11 +16,12 @@ interface MangaThrowAnimationProps {
  * - Gnarled cursed tree silhouettes & falling branches in foreground/background
  * - A shadowy cursed sorcerer figure hurls the manga volume toward the viewer
  * - The manga spins forward with glowing bluish-purple cursed aura, opens its cover,
- *   and zooms directly into the main manga page (~1.05s total).
+ *   and zooms directly into the main manga page (~0.5s total).
  */
 export function MangaThrowAnimation({
   bookId,
   title,
+  coverUrl,
   onComplete,
 }: MangaThrowAnimationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export function MangaThrowAnimation({
 
     const container = containerRef.current;
     if (!container) {
-      const fallback = setTimeout(() => onCompleteRef.current(), 900);
+      const fallback = setTimeout(() => onCompleteRef.current(), 450);
       return () => clearTimeout(fallback);
     }
 
@@ -53,7 +55,7 @@ export function MangaThrowAnimation({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      const fallback = setTimeout(onComplete, 900);
+      const fallback = setTimeout(() => onCompleteRef.current(), 450);
       return () => clearTimeout(fallback);
     }
 
@@ -154,7 +156,9 @@ export function MangaThrowAnimation({
     // 3D Manga Book being thrown toward the viewer & snapping open into main page
     const mangaGroup = new THREE.Group();
 
-    const coverTex = new THREE.TextureLoader().load(`/api/cover/${encodeURIComponent(bookId)}`);
+    const coverTex = new THREE.TextureLoader().load(
+      coverUrl || `/api/cover/${encodeURIComponent(bookId)}`
+    );
     coverTex.colorSpace = THREE.SRGBColorSpace;
 
     const frontCoverMat = new THREE.MeshStandardMaterial({
@@ -203,7 +207,7 @@ export function MangaThrowAnimation({
     scene.add(mangaGroup);
 
     const startTime = performance.now();
-    const totalDuration = 760;
+    const totalDuration = 420;
     let rafId = 0;
 
     const animate = (now: number) => {
@@ -258,7 +262,7 @@ export function MangaThrowAnimation({
     rafId = requestAnimationFrame(animate);
     const doneTimer = setTimeout(() => {
       setFadingOut(true);
-      setTimeout(() => onCompleteRef.current(), 180);
+      setTimeout(() => onCompleteRef.current(), 90);
     }, totalDuration);
 
     return () => {
@@ -272,7 +276,7 @@ export function MangaThrowAnimation({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [bookId, title]);
+  }, [bookId, title, coverUrl]);
 
   return (
     <div
