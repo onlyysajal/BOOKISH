@@ -9,6 +9,7 @@ export interface Book {
   language: string;
   spineColor: string;
   localPath?: string;
+  coverUrl?: string;
 }
 
 export const BOOKS: Book[] = rawBooks as Book[];

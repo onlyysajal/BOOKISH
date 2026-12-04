@@ -139,7 +139,12 @@ export default async function CategoryPage({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w240`}
+                  src={
+                    book.coverUrl ||
+                    (book.localPath
+                      ? `/api/cover/${encodeURIComponent(book.id)}`
+                      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w240`)
+                  }
                   alt={book.title}
                   loading="lazy"
                   referrerPolicy="no-referrer"

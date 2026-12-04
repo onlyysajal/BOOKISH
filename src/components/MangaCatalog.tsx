@@ -27,12 +27,27 @@ function MangaCard({
   onAbout: (e: React.MouseEvent<HTMLButtonElement>, book: Book) => void;
   onWarm: (bookId: string) => void;
 }) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
-    book.localPath
-      ? `/api/cover/${encodeURIComponent(book.id)}`
-      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w400`
+    book.coverUrl ||
+      (book.localPath
+        ? `/api/cover/${encodeURIComponent(book.id)}`
+        : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w400`)
   );
+
+  // Catch SSR-cached loads or 404 errors that completed before React hydration
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || !img.complete) return;
+    if (img.naturalWidth > 0) {
+      queueMicrotask(() => setLoaded(true));
+    } else if (!imgSrc.startsWith('/api/cover/')) {
+      queueMicrotask(() => setImgSrc(`/api/cover/${encodeURIComponent(book.id)}`));
+    } else {
+      queueMicrotask(() => setLoaded(true));
+    }
+  }, [book.id, imgSrc]);
 
   const volMatch = book.title.match(/volume\s+(\d+)/i);
   const chMatch = book.title.match(/chapter\s+(\d+)/i);
@@ -56,6 +71,7 @@ function MangaCard({
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={imgSrc}
           alt={book.title}
           loading="eager"

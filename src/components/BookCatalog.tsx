@@ -54,11 +54,28 @@ function BookCoverCard({
   priority?: boolean;
 }) {
   const cardRef = useRef<HTMLAnchorElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [shouldLoadImg, setShouldLoadImg] = useState(priority);
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
-    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`
+    book.coverUrl ||
+      (book.localPath
+        ? `/api/cover/${encodeURIComponent(book.id)}`
+        : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`)
   );
+
+  useEffect(() => {
+    if (!shouldLoadImg) return;
+    const img = imgRef.current;
+    if (!img || !img.complete) return;
+    if (img.naturalWidth > 0) {
+      queueMicrotask(() => setLoaded(true));
+    } else if (!imgSrc.startsWith('/api/cover/')) {
+      queueMicrotask(() => setImgSrc(`/api/cover/${encodeURIComponent(book.id)}`));
+    } else {
+      queueMicrotask(() => setLoaded(true));
+    }
+  }, [shouldLoadImg, book.id, imgSrc]);
 
   useEffect(() => {
     if (shouldLoadImg) return;
@@ -106,6 +123,7 @@ function BookCoverCard({
         {shouldLoadImg && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
+            ref={imgRef}
             src={imgSrc}
             alt={book.title}
             loading={priority ? 'eager' : 'lazy'}
@@ -382,7 +400,12 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(aboutBook.id)}=w320`}
+                  src={
+                    aboutBook.coverUrl ||
+                    (aboutBook.localPath
+                      ? `/api/cover/${encodeURIComponent(aboutBook.id)}`
+                      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(aboutBook.id)}=w320`)
+                  }
                   alt={aboutBook.title}
                   referrerPolicy="no-referrer"
                   className="h-28 w-20 rounded-xl border border-cyan-200/20 object-cover shadow-lg"
@@ -623,7 +646,12 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(spot.id)}=w160`}
+                      src={
+                        spot.coverUrl ||
+                        (spot.localPath
+                          ? `/api/cover/${encodeURIComponent(spot.id)}`
+                          : `https://lh3.googleusercontent.com/d/${encodeURIComponent(spot.id)}=w160`)
+                      }
                       alt={spot.title}
                       referrerPolicy="no-referrer"
                       className="h-14 w-10 shrink-0 rounded-md object-cover shadow"

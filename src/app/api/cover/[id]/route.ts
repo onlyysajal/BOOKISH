@@ -90,13 +90,17 @@ function buildSpyXFamilyCoverSvg(title: string): string {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
   const book = getBookById(id);
   if (!book) {
     return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+  }
+
+  if (book.coverUrl) {
+    return NextResponse.redirect(new URL(book.coverUrl, req.url), { status: 302 });
   }
 
   if (book.localPath) {

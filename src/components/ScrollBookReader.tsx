@@ -122,9 +122,10 @@ export default function ScrollBookReader({
   const mangaBgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [mangaBgReady, setMangaBgReady] = useState(false);
   const [mangaBgImgSrc, setMangaBgImgSrc] = useState(
-    book.localPath
-      ? `/api/cover/${encodeURIComponent(book.id)}`
-      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w800`
+    book.coverUrl ||
+      (book.localPath
+        ? `/api/cover/${encodeURIComponent(book.id)}`
+        : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w800`)
   );
   const isManga = book.category === 'Anime & Manga';
   const pageTextCacheRef = useRef<Map<number, ReturnType<typeof cleanPdfTextForSpeech>>>(
