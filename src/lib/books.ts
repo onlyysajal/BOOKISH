@@ -9,6 +9,7 @@ export interface Book {
   language: string;
   spineColor: string;
   localPath?: string;
+  localSize?: number;
   coverUrl?: string;
 }
 

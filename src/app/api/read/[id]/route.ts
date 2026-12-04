@@ -157,13 +157,91 @@ async function resolveLocalPdfPath(localPath: string): Promise<string | null> {
 }
 
 async function serveLocalPdf(
+  id: string,
   localPath: string,
   rangeHeader: string | null,
   method: 'GET' | 'HEAD'
 ) {
   const full = await resolveLocalPdfPath(localPath);
   if (!full) {
-    return NextResponse.json({ error: 'Local manga file not found' }, { status: 404 });
+    // Vercel serverless fallback: stream exact HTTP 206 byte ranges from GitHub Raw CDN
+    if (method === 'GET' && rangeHeader) {
+      const rangeKey = `${id}:${rangeHeader}`;
+      const cachedSlice = rangeCache.get(rangeKey);
+      if (cachedSlice && Date.now() - cachedSlice.ts < CACHE_TTL_MS) {
+        const headers = new Headers({
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': 'inline',
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'no-store, private, no-transform',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Content-Length': String(cachedSlice.data.byteLength),
+        });
+        if (cachedSlice.contentRange) {
+          headers.set('Content-Range', cachedSlice.contentRange);
+        }
+        return new NextResponse(Buffer.from(cachedSlice.data), {
+          status: cachedSlice.contentRange ? 206 : 200,
+          headers,
+        });
+      }
+    }
+
+    const encodedPath = localPath
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    const rawUrl = `https://raw.githubusercontent.com/onlyysajal/BOOKISH/main/${encodedPath}`;
+    const upstreamHeaders: Record<string, string> = {
+      'User-Agent': 'Mozilla/5.0',
+    };
+    if (rangeHeader) {
+      upstreamHeaders['Range'] = rangeHeader;
+    }
+
+    const upstream = await fetch(rawUrl, {
+      method,
+      headers: upstreamHeaders,
+      cache: 'no-store',
+    });
+    if (!upstream.ok && upstream.status !== 206) {
+      return NextResponse.json({ error: 'Manga file not available' }, { status: 404 });
+    }
+    const resHeaders = new Headers({
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': 'inline',
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'no-store, private, no-transform',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow',
+    });
+    const cr = upstream.headers.get('content-range');
+    if (cr) resHeaders.set('Content-Range', cr);
+    const cl = upstream.headers.get('content-length');
+    if (cl) resHeaders.set('Content-Length', cl);
+
+    const lenNum = Number(cl || 0);
+    if (method === 'GET' && rangeHeader && lenNum > 0 && lenNum <= MAX_RANGE_CACHEABLE_BYTES) {
+      const arr = new Uint8Array(await upstream.arrayBuffer());
+      pruneRangeCacheIfNeeded();
+      rangeCache.set(`${id}:${rangeHeader}`, {
+        data: arr,
+        totalSize: lenNum,
+        contentRange: cr || undefined,
+        ts: Date.now(),
+      });
+      resHeaders.set('Content-Length', String(arr.byteLength));
+      return new NextResponse(Buffer.from(arr), {
+        status: upstream.status,
+        headers: resHeaders,
+      });
+    }
+
+    return new NextResponse(method === 'HEAD' ? null : upstream.body, {
+      status: upstream.status,
+      headers: resHeaders,
+    });
   }
   const stat = await fs.stat(/*turbopackIgnore: true*/ full);
   const total = stat.size;
@@ -229,7 +307,7 @@ async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD
   const rangeHeader = req.headers.get('range');
 
   if (book.localPath) {
-    return serveLocalPdf(book.localPath, rangeHeader, method);
+    return serveLocalPdf(id, book.localPath, rangeHeader, method);
   }
 
   // 1. Serve instantaneously from memory cache if already loaded
@@ -400,7 +478,7 @@ export async function POST(
       {
         token,
         expiresIn: 3600,
-        size: stat?.size || undefined,
+        size: stat?.size || book.localSize || undefined,
       },
       {
         headers: {

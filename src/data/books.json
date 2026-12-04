@@ -3274,6 +3274,116 @@
     "category": "Anime & Manga",
     "language": "English",
     "spineColor": "#14532d",
-    "localPath": "SPY X FAMILY/[CH] [001] SPY X FAMILY (Full Color) @Manga_Shrine.pdf"
+    "localPath": "SPY X FAMILY/[CH] [001] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 34823528,
+    "coverUrl": "/covers/spy-x-family-ch-001.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-002",
+    "slug": "spy-x-family-chapter-2-full-color",
+    "title": "Spy x Family — Chapter 2 (Full Color)",
+    "fileName": "[CH] [002] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [002] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 27920046,
+    "coverUrl": "/covers/spy-x-family-ch-002.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-003",
+    "slug": "spy-x-family-chapter-3-full-color",
+    "title": "Spy x Family — Chapter 3 (Full Color)",
+    "fileName": "[CH] [003] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [003] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 13499926,
+    "coverUrl": "/covers/spy-x-family-ch-003.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-004",
+    "slug": "spy-x-family-chapter-4-full-color",
+    "title": "Spy x Family — Chapter 4 (Full Color)",
+    "fileName": "[CH] [004] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [004] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 12674465,
+    "coverUrl": "/covers/spy-x-family-ch-004.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-005",
+    "slug": "spy-x-family-chapter-5-full-color",
+    "title": "Spy x Family — Chapter 5 (Full Color)",
+    "fileName": "[CH] [005] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [005] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 14554853,
+    "coverUrl": "/covers/spy-x-family-ch-005.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-006",
+    "slug": "spy-x-family-chapter-6-full-color",
+    "title": "Spy x Family — Chapter 6 (Full Color)",
+    "fileName": "[CH] [006] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [006] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 13993491,
+    "coverUrl": "/covers/spy-x-family-ch-006.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-007",
+    "slug": "spy-x-family-chapter-7-full-color",
+    "title": "Spy x Family — Chapter 7 (Full Color)",
+    "fileName": "[CH] [007] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [007] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 12768970,
+    "coverUrl": "/covers/spy-x-family-ch-007.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-008",
+    "slug": "spy-x-family-chapter-8-full-color",
+    "title": "Spy x Family — Chapter 8 (Full Color)",
+    "fileName": "[CH] [008] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [008] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 13365730,
+    "coverUrl": "/covers/spy-x-family-ch-008.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-009",
+    "slug": "spy-x-family-chapter-9-full-color",
+    "title": "Spy x Family — Chapter 9 (Full Color)",
+    "fileName": "[CH] [009] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [009] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 11974588,
+    "coverUrl": "/covers/spy-x-family-ch-009.jpg"
+  },
+  {
+    "id": "spy-x-family-ch-010",
+    "slug": "spy-x-family-chapter-10-full-color",
+    "title": "Spy x Family — Chapter 10 (Full Color)",
+    "fileName": "[CH] [010] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "category": "Anime & Manga",
+    "language": "English",
+    "spineColor": "#14532d",
+    "localPath": "SPY X FAMILY/[CH] [010] SPY X FAMILY (Full Color) @Manga_Shrine.pdf",
+    "localSize": 8591618,
+    "coverUrl": "/covers/spy-x-family-ch-010.jpg"
   }
 ]

@@ -65,17 +65,17 @@ const CATEGORY_DETAILS: Record<
   'Anime & Manga': {
     headline: 'Jujutsu Kaisen (JJK) & Spy x Family Manga — Read Right-to-Left',
     summary:
-      'Read Jujutsu Kaisen (JJK) Volumes 1 through 10 and Spy x Family (Full Color) in authentic right-to-left manga reading flow on BOOKISH. Enjoy razor-sharp ink & full-color contrast, two-finger Pinch Zoom, Full Screen mode, and crisp page-turn sound effects.',
+      'Read Jujutsu Kaisen (JJK) Volumes 1 through 10 and Spy x Family Chapters 1 through 10 (Full Color) in authentic right-to-left manga reading flow on BOOKISH. Enjoy razor-sharp ink & full-color contrast, two-finger Pinch Zoom, Full Screen mode, and crisp page-turn sound effects.',
     highlights: [
       'Authentic right-to-left (RTL) Japanese manga page-turning experience.',
-      'Includes Jujutsu Kaisen (JJK) Volumes 1–10 and Spy x Family Chapter 1 (Full Color).',
+      'Includes Jujutsu Kaisen (JJK) Volumes 1–10 and Spy x Family Chapters 1–10 (Full Color).',
       'Crisp original contrast with Pinch Zoom, Voice Page-Turn Commands, and Full Screen Mode.',
     ],
     faqs: [
       {
         question: 'Which Anime & Manga volumes are available on BOOKISH?',
         answer:
-          'BOOKISH features Jujutsu Kaisen (JJK) Volumes 1 to 10 and Spy x Family Chapter 1 (Full Color) in the Manga Section, readable online right-to-left.',
+          'BOOKISH features Spy x Family Chapters 1 to 10 (Full Color) and Jujutsu Kaisen (JJK) Volumes 1 to 10 in the Manga Section, readable online right-to-left.',
       },
       {
         question: 'Does BOOKISH support right-to-left reading for manga?',

@@ -6,14 +6,14 @@ import MangaCatalog from '@/components/MangaCatalog';
 export const metadata: Metadata = {
   title: `Manga Section — Jujutsu Kaisen & Spy x Family | ${SITE_NAME}`,
   description:
-    'Enter the BOOKISH Cursed Manga Domain to read Jujutsu Kaisen Volumes 1–10 and Spy x Family Chapter 1 (Full Color) online right-to-left.',
+    'Enter the BOOKISH Cursed Manga Domain to read Spy x Family Chapters 1–10 (Full Color) and Jujutsu Kaisen Volumes 1–10 online right-to-left.',
   alternates: {
     canonical: `${SITE_URL}/manga`,
   },
   openGraph: {
     title: `Manga Section | ${SITE_NAME}`,
     description:
-      'Read Jujutsu Kaisen (JJK) Volumes 1–10 and Spy x Family (Full Color) online in the dedicated BOOKISH Manga Domain.',
+      'Read Spy x Family Chapters 1–10 (Full Color) and Jujutsu Kaisen (JJK) Volumes 1–10 online in the dedicated BOOKISH Manga Domain.',
     url: `${SITE_URL}/manga`,
     siteName: SITE_NAME,
     type: 'website',

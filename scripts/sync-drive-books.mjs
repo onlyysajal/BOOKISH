@@ -25,6 +25,31 @@ const EXTRA_FILES = [
   },
 ];
 
+async function scanLocalMangaFolder() {
+  const folder = path.join(process.cwd(), 'SPY X FAMILY');
+  const results = [];
+  try {
+    const names = (await fs.readdir(folder)).filter((f) => f.toLowerCase().endsWith('.pdf')).sort();
+    for (const file of names) {
+      const m = file.match(/\[(\d+)\]/);
+      const num = m ? parseInt(m[1], 10) : 1;
+      const pad = String(num).padStart(3, '0');
+      const stat = await fs.stat(path.join(folder, file));
+      results.push({
+        id: `spy-x-family-ch-${pad}`,
+        slug: `spy-x-family-chapter-${num}-full-color`,
+        title: `Spy x Family — Chapter ${num} (Full Color)`,
+        fileName: file,
+        rawCategory: 'Anime & Manga',
+        localPath: `SPY X FAMILY/${file}`,
+        localSize: stat.size,
+        coverUrl: `/covers/spy-x-family-ch-${pad}.jpg`,
+      });
+    }
+  } catch {}
+  return results;
+}
+
 const FOLDER_CATEGORY_HINTS = {
   'Anime & Manga': 'Anime & Manga',
   BIOGRAPHY: 'Biography & History',
@@ -210,7 +235,8 @@ async function main() {
   }
 
   await walk(ROOT_FOLDER_ID, []);
-  rawFiles.push(...EXTRA_FILES);
+  const localManga = await scanLocalMangaFolder();
+  rawFiles.push(...EXTRA_FILES.filter((e) => !localManga.some((l) => l.id === e.id)), ...localManga);
 
   const seenIds = new Set();
   const uniqueFiles = rawFiles.filter((f) => {
@@ -234,6 +260,8 @@ async function main() {
       language: detectLanguage(title, file.rawCategory),
       spineColor,
       ...(file.localPath ? { localPath: file.localPath } : {}),
+      ...(file.localSize ? { localSize: file.localSize } : {}),
+      ...(file.coverUrl ? { coverUrl: file.coverUrl } : {}),
     };
   });
 
