@@ -4,16 +4,16 @@ import { SITE_NAME, SITE_URL } from '@/lib/book-seo';
 import MangaCatalog from '@/components/MangaCatalog';
 
 export const metadata: Metadata = {
-  title: `Manga Section — Jujutsu Kaisen (Vol 1–10) | ${SITE_NAME}`,
+  title: `Manga Section — Jujutsu Kaisen & Spy x Family | ${SITE_NAME}`,
   description:
-    'Enter the BOOKISH Cursed Manga Domain to read Jujutsu Kaisen Volumes 1 to 10 online right-to-left with dynamic cover backdrops and interactive 3D animations.',
+    'Enter the BOOKISH Cursed Manga Domain to read Jujutsu Kaisen Volumes 1–10 and Spy x Family Chapter 1 (Full Color) online right-to-left.',
   alternates: {
     canonical: `${SITE_URL}/manga`,
   },
   openGraph: {
     title: `Manga Section | ${SITE_NAME}`,
     description:
-      'Read Jujutsu Kaisen (JJK) Volumes 1–10 online in the dedicated BOOKISH Manga Domain.',
+      'Read Jujutsu Kaisen (JJK) Volumes 1–10 and Spy x Family (Full Color) online in the dedicated BOOKISH Manga Domain.',
     url: `${SITE_URL}/manga`,
     siteName: SITE_NAME,
     type: 'website',
@@ -21,12 +21,14 @@ export const metadata: Metadata = {
 };
 
 function getMangaVolumes() {
-  const getVolNum = (title: string) => {
-    const m = title.match(/volume\s+(\d+)/i);
-    return m ? parseInt(m[1], 10) : 999;
+  const getOrderKey = (title: string) => {
+    const isSpy = /spy\s*x\s*family/i.test(title);
+    const numMatch = title.match(/(?:volume|chapter)\s+(\d+)/i);
+    const num = numMatch ? parseInt(numMatch[1], 10) : 999;
+    return `${isSpy ? '0' : '1'}-${String(num).padStart(4, '0')}`;
   };
-  return BOOKS.filter((b) => b.category === 'Anime & Manga').sort(
-    (a, b) => getVolNum(a.title) - getVolNum(b.title)
+  return BOOKS.filter((b) => b.category === 'Anime & Manga').sort((a, b) =>
+    getOrderKey(a.title).localeCompare(getOrderKey(b.title))
   );
 }
 
@@ -39,9 +41,9 @@ export default function MangaPage() {
       {
         '@type': 'CollectionPage',
         '@id': `${SITE_URL}/manga#collection`,
-        name: 'BOOKISH Manga Section — Jujutsu Kaisen Volumes 1–10',
+        name: 'BOOKISH Manga Section — Jujutsu Kaisen & Spy x Family',
         description:
-          'Dedicated anime manga reading realm featuring Jujutsu Kaisen (JJK) Volumes 1 to 10.',
+          'Dedicated anime manga reading realm featuring Jujutsu Kaisen (JJK) Volumes 1 to 10 and Spy x Family Chapter 1 (Full Color).',
         url: `${SITE_URL}/manga`,
         numberOfItems: mangaBooks.length,
       },

@@ -8,6 +8,7 @@ export interface Book {
   category: string;
   language: string;
   spineColor: string;
+  localPath?: string;
 }
 
 export const BOOKS: Book[] = rawBooks as Book[];

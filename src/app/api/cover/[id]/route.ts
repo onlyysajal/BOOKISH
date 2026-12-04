@@ -55,6 +55,40 @@ function buildFallbackCoverSvg(title: string, category: string, spineColor: stri
 </svg>`;
 }
 
+function buildSpyXFamilyCoverSvg(title: string): string {
+  const isChapterMatch = title.match(/chapter\s+(\d+)/i);
+  const subBadge = isChapterMatch
+    ? `CHAPTER ${isChapterMatch[1].padStart(3, '0')} • FULL COLOR`
+    : 'FULL COLOR EDITION';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="580" viewBox="0 0 400 580">
+  <defs>
+    <linearGradient id="spyBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#062c22"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#2b0916"/>
+    </linearGradient>
+    <radialGradient id="spyGlow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="580" rx="14" fill="url(#spyBg)"/>
+  <rect width="400" height="580" rx="14" fill="url(#spyGlow)"/>
+  <rect x="20" y="20" width="360" height="540" rx="10" fill="none" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="28" y="28" width="344" height="524" rx="8" fill="none" stroke="#34d399" stroke-opacity="0.3" stroke-width="1"/>
+  <text x="200" y="76" text-anchor="middle" fill="#34d399" font-family="Georgia, serif" font-size="12" font-weight="700" letter-spacing="4">OPERATION STRIX • MANGA</text>
+  <polygon points="200,122 254,194 200,266 146,194" fill="#9f1239" fill-opacity="0.4" stroke="#fbbf24" stroke-width="2"/>
+  <circle cx="200" cy="194" r="24" fill="#064e3b" stroke="#fbbf24" stroke-width="2"/>
+  <text x="200" y="201" text-anchor="middle" fill="#fde68a" font-family="Georgia, serif" font-size="22" font-weight="900">★</text>
+  <text x="200" y="330" text-anchor="middle" fill="#ffffff" font-family="Georgia, serif" font-size="38" font-weight="900" letter-spacing="3">SPY × FAMILY</text>
+  <rect x="68" y="356" width="264" height="32" rx="16" fill="#be123c" fill-opacity="0.85" stroke="#fda4af" stroke-opacity="0.5"/>
+  <text x="200" y="377" text-anchor="middle" fill="#fff1f2" font-family="system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="2">${escapeXml(subBadge)}</text>
+  <text x="200" y="452" text-anchor="middle" fill="#cbd5e1" font-family="Georgia, serif" font-size="13" letter-spacing="2">TWILIGHT • YOR • ANYA</text>
+  <text x="200" y="520" text-anchor="middle" fill="#fbbf24" fill-opacity="0.85" font-family="Georgia, serif" font-size="13" letter-spacing="5">BOOKISH MANGA DOMAIN</text>
+</svg>`;
+}
+
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -63,6 +97,19 @@ export async function GET(
   const book = getBookById(id);
   if (!book) {
     return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+  }
+
+  if (book.localPath) {
+    const svg = book.id.startsWith('spy-x-family')
+      ? buildSpyXFamilyCoverSvg(book.title)
+      : buildFallbackCoverSvg(book.title, book.category, book.spineColor);
+    return new NextResponse(svg, {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+      },
+    });
   }
 
   const candidateUrls = [

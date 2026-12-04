@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getBookById } from '@/lib/books';
 import { createReadToken, verifyReadToken } from '@/lib/read-token';
@@ -142,6 +144,70 @@ async function resolveDriveMeta(id: string): Promise<{ size: number; url: string
   return null;
 }
 
+async function resolveLocalPdfPath(localPath: string): Promise<string | null> {
+  const root = path.resolve(/*turbopackIgnore: true*/ process.cwd());
+  const full = path.resolve(/*turbopackIgnore: true*/ root, localPath);
+  if (!full.startsWith(root + path.sep)) return null;
+  try {
+    const stat = await fs.stat(/*turbopackIgnore: true*/ full);
+    return stat.isFile() ? full : null;
+  } catch {
+    return null;
+  }
+}
+
+async function serveLocalPdf(
+  localPath: string,
+  rangeHeader: string | null,
+  method: 'GET' | 'HEAD'
+) {
+  const full = await resolveLocalPdfPath(localPath);
+  if (!full) {
+    return NextResponse.json({ error: 'Local manga file not found' }, { status: 404 });
+  }
+  const stat = await fs.stat(/*turbopackIgnore: true*/ full);
+  const total = stat.size;
+  const baseHeaders = new Headers({
+    'Content-Type': 'application/octet-stream',
+    'Content-Disposition': 'inline',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'no-store, private, no-transform',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+
+  if (rangeHeader) {
+    const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+    if (match) {
+      const start = match[1] ? parseInt(match[1], 10) : 0;
+      const end = match[2] ? Math.min(total - 1, parseInt(match[2], 10)) : total - 1;
+      if (start <= end && start < total) {
+        const len = end - start + 1;
+        baseHeaders.set('Content-Range', `bytes ${start}-${end}/${total}`);
+        baseHeaders.set('Content-Length', String(len));
+        if (method === 'HEAD') {
+          return new NextResponse(null, { status: 206, headers: baseHeaders });
+        }
+        const fh = await fs.open(/*turbopackIgnore: true*/ full, 'r');
+        try {
+          const slice = Buffer.allocUnsafe(len);
+          await fh.read(slice, 0, len, start);
+          return new NextResponse(slice, { status: 206, headers: baseHeaders });
+        } finally {
+          await fh.close();
+        }
+      }
+    }
+  }
+
+  baseHeaders.set('Content-Length', String(total));
+  if (method === 'HEAD') {
+    return new NextResponse(null, { status: 200, headers: baseHeaders });
+  }
+  const fileBuf = await fs.readFile(/*turbopackIgnore: true*/ full);
+  return new NextResponse(fileBuf, { status: 200, headers: baseHeaders });
+}
+
 async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD') {
   const book = getBookById(id);
   if (!book) {
@@ -161,6 +227,10 @@ async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD
   }
 
   const rangeHeader = req.headers.get('range');
+
+  if (book.localPath) {
+    return serveLocalPdf(book.localPath, rangeHeader, method);
+  }
 
   // 1. Serve instantaneously from memory cache if already loaded
   const cachedPdf = pdfCache.get(id);
@@ -323,6 +393,23 @@ export async function POST(
   }
 
   const token = createReadToken(id, 3600);
+  if (book.localPath) {
+    const full = await resolveLocalPdfPath(book.localPath);
+    const stat = full ? await fs.stat(/*turbopackIgnore: true*/ full) : null;
+    return NextResponse.json(
+      {
+        token,
+        expiresIn: 3600,
+        size: stat?.size || undefined,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, private',
+        },
+      }
+    );
+  }
+
   const cachedPdf = pdfCache.get(id);
   const meta = cachedPdf
     ? { size: cachedPdf.buffer.byteLength }

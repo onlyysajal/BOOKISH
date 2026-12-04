@@ -15,6 +15,14 @@ const EXTRA_FILES = [
   { id: '1MRcRM_5dXfAHghLgfr9GJts93IvHDeoU', fileName: 'Jujutsu Kaisen (JJK) Volume 8.pdf', rawCategory: 'Anime & Manga' },
   { id: '1PAYicW4Eecdf4pkS7p2-7gr3g09QrdT_', fileName: 'Jujutsu Kaisen (JJK) Volume 9.pdf', rawCategory: 'Anime & Manga' },
   { id: '1z6II1SI81Po_LqlcCO_mfL9AIV0JgNk-', fileName: 'Jujutsu Kaisen (JJK) Volume 10.pdf', rawCategory: 'Anime & Manga' },
+  {
+    id: 'spy-x-family-ch-001',
+    slug: 'spy-x-family-chapter-1-full-color',
+    title: 'Spy x Family — Chapter 1 (Full Color)',
+    fileName: '[CH] [001] SPY X FAMILY (Full Color) @Manga_Shrine.pdf',
+    rawCategory: 'Anime & Manga',
+    localPath: 'SPY X FAMILY/[CH] [001] SPY X FAMILY (Full Color) @Manga_Shrine.pdf',
+  },
 ];
 
 const FOLDER_CATEGORY_HINTS = {
@@ -213,8 +221,8 @@ async function main() {
 
   const usedSlugs = new Set();
   const books = uniqueFiles.map((file, index) => {
-    const title = cleanBookTitle(file.fileName);
-    const slug = makeSlug(title, file.id, usedSlugs);
+    const title = file.title || cleanBookTitle(file.fileName);
+    const slug = file.slug || makeSlug(title, file.id, usedSlugs);
     const category = classifyBook(title, file.fileName, file.rawCategory);
     const spineColor = SPINE_PALETTES[index % SPINE_PALETTES.length];
     return {
@@ -225,6 +233,7 @@ async function main() {
       category,
       language: detectLanguage(title, file.rawCategory),
       spineColor,
+      ...(file.localPath ? { localPath: file.localPath } : {}),
     };
   });
 

@@ -29,11 +29,18 @@ function MangaCard({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [imgSrc, setImgSrc] = useState(
-    `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w400`
+    book.localPath
+      ? `/api/cover/${encodeURIComponent(book.id)}`
+      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w400`
   );
 
   const volMatch = book.title.match(/volume\s+(\d+)/i);
-  const volBadge = volMatch ? `VOL. ${volMatch[1]}` : 'MANGA';
+  const chMatch = book.title.match(/chapter\s+(\d+)/i);
+  const volBadge = volMatch
+    ? `VOL. ${volMatch[1]}`
+    : chMatch
+      ? `CH. ${chMatch[1].padStart(3, '0')}`
+      : 'MANGA';
 
   return (
     <Link
@@ -105,6 +112,7 @@ function MangaCard({
 export default function MangaCatalog({ books }: MangaCatalogProps) {
   const router = useRouter();
   const [aboutBook, setAboutBook] = useState<Book | null>(null);
+  const [selectedSeries, setSelectedSeries] = useState<'All' | 'Spy x Family' | 'Jujutsu Kaisen'>('All');
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [returningToNormal, setReturningToNormal] = useState(false);
   const [realmOrigin, setRealmOrigin] = useState<{ x: number; y: number } | null>(
@@ -217,6 +225,18 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
     }, 900);
   }, [router]);
 
+  const filteredBooks = books.filter((book) => {
+    if (selectedSeries === 'Spy x Family') {
+      return /spy\s*x\s*family/i.test(book.title);
+    }
+    if (selectedSeries === 'Jujutsu Kaisen') {
+      return /jujutsu\s*kaisen/i.test(book.title);
+    }
+    return true;
+  });
+  const spyCount = books.filter((b) => /spy\s*x\s*family/i.test(b.title)).length;
+  const jjkCount = books.filter((b) => /jujutsu\s*kaisen/i.test(b.title)).length;
+
   const aboutSeo = aboutBook ? getBookSeoProfile(aboutBook) : null;
 
   return (
@@ -320,32 +340,56 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
               MANGA SECTION
             </h1>
             <p className="mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-indigo-200/85 sm:text-sm">
-              Enter the cursed anime archive — Jujutsu Kaisen Volumes 1 to 10 in
-              ordered reading sequence.
+              Enter the anime archive — Spy x Family (Full Color) &amp; Jujutsu
+              Kaisen Volumes 1 to 10 in ordered reading sequence.
             </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {([
+                { id: 'All', label: `All Manga (${books.length})` },
+                { id: 'Spy x Family', label: `Spy x Family (${spyCount})` },
+                { id: 'Jujutsu Kaisen', label: `Jujutsu Kaisen (${jjkCount})` },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedSeries(tab.id)}
+                  className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
+                    selectedSeries === tab.id
+                      ? 'border-blue-300 bg-indigo-500 text-white shadow-[0_0_16px_rgba(99,102,241,0.7)]'
+                      : 'border-indigo-400/30 bg-[#0d051f]/80 text-indigo-200 hover:border-blue-400/60'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 
         <section
-          aria-label="Jujutsu Kaisen Manga Collection"
+          aria-label="Anime Manga Collection"
           className="mx-auto max-w-7xl px-3 pb-14 sm:px-6 lg:px-8"
         >
           <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">
-                Jujutsu Kaisen — Complete Volumes (1–10)
+                {selectedSeries === 'All'
+                  ? 'Spy x Family & Jujutsu Kaisen — Complete Collection'
+                  : selectedSeries === 'Spy x Family'
+                    ? 'Spy x Family (Full Color)'
+                    : 'Jujutsu Kaisen — Complete Volumes (1–10)'}
               </h2>
               <p className="text-xs text-indigo-300/80">
-                Click any volume to unleash it in the cursed domain reader
+                Click any volume or chapter to unleash it in the cursed domain reader
               </p>
             </div>
             <span className="rounded-full border border-indigo-400/30 bg-indigo-950/70 px-3 py-1 text-xs font-semibold text-indigo-200">
-              {books.length} Manga Volumes
+              {filteredBooks.length} Manga Titles
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5">
-            {books.map((book) => (
+            {filteredBooks.map((book) => (
               <MangaCard
                 key={book.id}
                 book={book}
