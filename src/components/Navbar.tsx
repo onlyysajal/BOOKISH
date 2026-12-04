@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, Flame, MailPlus, Moon, Search, Sparkles, Sun } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Eye, Flame, MailPlus, Moon, RefreshCw, Search, Sparkles, Sun } from 'lucide-react';
 
 interface NavbarProps {
   totalBooks: number;
@@ -24,6 +26,35 @@ export default function Navbar({
   onOpenRequestModal,
   onSwitchRealm,
 }: NavbarProps) {
+  const router = useRouter();
+  const [updating, setUpdating] = useState(false);
+  const [updateLabel, setUpdateLabel] = useState<'Update' | 'Updating...' | 'Updated!'>('Update');
+
+  const handleCheckUpdate = async () => {
+    if (updating) return;
+    setUpdating(true);
+    setUpdateLabel('Updating...');
+    try {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k).catch(() => {})));
+      }
+      await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' }).catch(() => {});
+      setUpdateLabel('Updated!');
+      router.refresh();
+      setTimeout(() => {
+        window.location.reload();
+      }, 380);
+    } catch {
+      setUpdating(false);
+      setUpdateLabel('Update');
+    }
+  };
+
   const handleRealmClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     onSwitchRealm?.({
@@ -203,6 +234,28 @@ export default function Navbar({
               <span className="hidden sm:inline">Request Book</span>
             </Link>
           )}
+
+          <button
+            type="button"
+            onClick={handleCheckUpdate}
+            disabled={updating}
+            title="Refresh app cache & load latest updates"
+            aria-label="Update website"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
+              isMangaRealm
+                ? 'border-purple-400/40 bg-purple-950/70 text-purple-100 hover:border-blue-300/65 hover:bg-purple-900/80'
+                : dayMode
+                  ? 'border-slate-900/15 bg-white/85 text-slate-900 hover:bg-sky-100'
+                  : 'border-cyan-200/25 bg-[#0b1528]/85 text-cyan-100 hover:border-teal-300/55 hover:bg-teal-500/15'
+            } disabled:opacity-75`}
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${updating ? 'animate-spin' : ''} ${
+                isMangaRealm ? 'text-blue-300' : 'text-teal-400'
+              }`}
+            />
+            <span className="hidden sm:inline">{updateLabel}</span>
+          </button>
         </nav>
       </div>
     </header>
