@@ -17,6 +17,24 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/:asset(pwa-192\\.png|pwa-512\\.png|pwa-maskable-512\\.png|icon\\.png|apple-icon\\.png|apple-touch-icon\\.png|favicon\\.ico|logo\\.jpg)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           {

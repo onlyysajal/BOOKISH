@@ -6,6 +6,7 @@ import {
   Noto_Sans_Devanagari,
 } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "@/lib/book-seo";
+import { APP_VERSION } from "@/lib/app-version";
 import PwaManager from "@/components/PwaManager";
 import { AiVoiceAssistant } from "@/components/three/AiVoiceAssistant";
 import "./globals.css";
@@ -70,13 +71,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico?v=4", type: "image/x-icon" },
-      { url: "/pwa-192.png?v=4", sizes: "192x192", type: "image/png" },
-      { url: "/pwa-512.png?v=4", sizes: "512x512", type: "image/png" },
-      { url: "/icon.png?v=4", type: "image/png" },
+      { url: `/favicon.ico?v=${APP_VERSION}`, type: "image/x-icon" },
+      { url: `/pwa-192.png?v=${APP_VERSION}`, sizes: "192x192", type: "image/png" },
+      { url: `/pwa-512.png?v=${APP_VERSION}`, sizes: "512x512", type: "image/png" },
+      { url: `/icon.png?v=${APP_VERSION}`, type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png?v=4", sizes: "180x180", type: "image/png" }],
-    shortcut: "/favicon.ico?v=4",
+    apple: [{ url: `/apple-touch-icon.png?v=${APP_VERSION}`, sizes: "180x180", type: "image/png" }],
+    shortcut: `/favicon.ico?v=${APP_VERSION}`,
   },
   openGraph: {
     type: "website",
@@ -87,7 +88,7 @@ export const metadata: Metadata = {
       "Read curated Hindi and English books and right-to-left manga online with summaries, Focus Zoom, ambient music, and Talk-to-Speech.",
     images: [
       {
-        url: "/logo.jpg?v=4",
+        url: `/logo.jpg?v=${APP_VERSION}`,
         width: 1024,
         height: 1024,
         alt: "BHIKMANGA Crest Emblem",
@@ -99,7 +100,7 @@ export const metadata: Metadata = {
     title: `${SITE_NAME} — Editorial Book & Manga Library`,
     description:
       "Read curated Hindi and English books and right-to-left manga online on BHIKMANGA.",
-    images: ["/logo.jpg?v=4"],
+    images: [`/logo.jpg?v=${APP_VERSION}`],
   },
   robots: {
     index: true,

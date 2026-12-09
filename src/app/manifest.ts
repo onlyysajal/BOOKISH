@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { APP_VERSION } from '@/lib/app-version';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -17,19 +18,19 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ['books', 'education', 'lifestyle'],
     icons: [
       {
-        src: '/pwa-192.png?v=4',
+        src: `/pwa-192.png?v=${APP_VERSION}`,
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-512.png?v=4',
+        src: `/pwa-512.png?v=${APP_VERSION}`,
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-maskable-512.png?v=4',
+        src: `/pwa-maskable-512.png?v=${APP_VERSION}`,
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
@@ -41,14 +42,26 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: 'Search',
         description: 'Search curated Hindi & English books on BHIKMANGA',
         url: '/#search-books',
-        icons: [{ src: '/pwa-192.png?v=4', sizes: '192x192', type: 'image/png' }],
+        icons: [
+          {
+            src: `/pwa-192.png?v=${APP_VERSION}`,
+            sizes: '192x192',
+            type: 'image/png',
+          },
+        ],
       },
       {
         name: 'Request a Book',
         short_name: 'Request',
         description: 'Request a new book to be added to BHIKMANGA',
         url: '/#request-book',
-        icons: [{ src: '/pwa-192.png?v=4', sizes: '192x192', type: 'image/png' }],
+        icons: [
+          {
+            src: `/pwa-192.png?v=${APP_VERSION}`,
+            sizes: '192x192',
+            type: 'image/png',
+          },
+        ],
       },
     ],
   };
