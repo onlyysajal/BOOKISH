@@ -1,5 +1,7 @@
 'use client';
 
+import { APP_VERSION } from '@/lib/app-version';
+
 interface BrandLogoProps {
   variant?: 'default' | 'manga' | 'light';
   size?: 'sm' | 'md' | 'lg';
@@ -14,86 +16,20 @@ export function BrandEmblem({
   const dim =
     size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-12 w-12' : 'h-9 w-9 sm:h-10 sm:w-10';
 
-  const frameStroke =
+  const borderClass =
     variant === 'manga'
-      ? '#a5b4fc'
+      ? 'border-rose-500/60 shadow-[0_0_16px_rgba(244,63,94,0.35)]'
       : variant === 'light'
-        ? '#9a6b2f'
-        : '#d4af7a';
-
-  const bgTop =
-    variant === 'manga' ? '#120826' : variant === 'light' ? '#18181b' : '#0b0e17';
-  const bgBot =
-    variant === 'manga' ? '#070312' : variant === 'light' ? '#09090b' : '#05060a';
+        ? 'border-stone-900/20 shadow-md'
+        : 'border-[#d4af7a]/45 shadow-[0_0_16px_rgba(220,38,38,0.22)]';
 
   return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className={`${dim} shrink-0 rounded-xl shadow-md transition-transform duration-300 group-hover:scale-[1.04]`}
-    >
-      <defs>
-        <linearGradient id={`bg-${variant}`} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={bgTop} />
-          <stop offset="100%" stopColor={bgBot} />
-        </linearGradient>
-        <linearGradient id={`gold-${variant}`} x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#f6e6c4" />
-          <stop offset="55%" stopColor={frameStroke} />
-          <stop offset="100%" stopColor="#b08448" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="14" fill={`url(#bg-${variant})`} />
-      <rect
-        x="4.5"
-        y="4.5"
-        width="55"
-        height="55"
-        rx="11"
-        stroke={`url(#gold-${variant})`}
-        strokeOpacity="0.82"
-        strokeWidth="1.25"
-      />
-      <rect
-        x="8"
-        y="8"
-        width="48"
-        height="48"
-        rx="8.5"
-        stroke={frameStroke}
-        strokeOpacity="0.28"
-        strokeWidth="0.75"
-      />
-      {/* Stylized architectural serif B crest + open book leaves */}
-      <text
-        x="32"
-        y="37"
-        textAnchor="middle"
-        fill={`url(#gold-${variant})`}
-        fontFamily="Georgia, serif"
-        fontWeight="700"
-        fontSize="26"
-      >
-        B
-      </text>
-      <path
-        d="M18 43.5L32 48L46 43.5"
-        stroke={`url(#gold-${variant})`}
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M22.5 47.5L32 51L41.5 47.5"
-        stroke={frameStroke}
-        strokeOpacity="0.55"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={`/logo.jpg?v=${APP_VERSION}`}
+      alt="BHIKMANGA Logo"
+      className={`${dim} shrink-0 rounded-xl border bg-black object-cover transition-transform duration-300 group-hover:scale-[1.05] ${borderClass}`}
+    />
   );
 }
 
