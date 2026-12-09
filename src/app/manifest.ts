@@ -4,7 +4,7 @@ import { APP_VERSION } from '@/lib/app-version';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'BHIKMANGA — Editorial Book Library & Manga Reader',
+    name: 'BHIKMANGA',
     short_name: 'BHIKMANGA',
     description:
       'Read curated Hindi and English books alongside right-to-left anime manga on BHIKMANGA with Focus Zoom, ambient reading music, and Talk-to-Speech.',

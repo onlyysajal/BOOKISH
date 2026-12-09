@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 
+const appVersion = (
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ||
+  process.env.VERCEL_DEPLOYMENT_ID ||
+  'bhikmanga-v7'
+).replace(/[^a-zA-Z0-9_-]/g, '');
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: appVersion,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   images: {
