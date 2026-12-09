@@ -1,11 +1,11 @@
-const CACHE_NAME = 'bookish-pwa-v3';
+const CACHE_NAME = 'bhikmanga-pwa-v4';
 const APP_SHELL = [
   '/',
-  '/pwa-192.png?v=3',
-  '/pwa-512.png?v=3',
-  '/logo.jpg?v=3',
-  '/apple-touch-icon.png?v=3',
-  '/favicon.ico?v=3',
+  '/pwa-192.png?v=4',
+  '/pwa-512.png?v=4',
+  '/logo.jpg?v=4',
+  '/apple-touch-icon.png?v=4',
+  '/favicon.ico?v=4',
   '/pdf.worker.min.mjs',
 ];
 

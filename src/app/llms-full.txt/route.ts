@@ -5,7 +5,7 @@ import { getRequestOrigin } from '@/lib/request-origin';
 export async function GET(req: NextRequest) {
   const origin = getRequestOrigin(req);
 
-  const body = `# BOOKISH — Complete ${BOOKS.length}-Book Catalog
+  const body = `# BHIKMANGA — Complete ${BOOKS.length}-Book Catalog
 
 Website: ${origin}
 

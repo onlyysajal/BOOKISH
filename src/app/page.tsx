@@ -31,16 +31,16 @@ export default function HomePage() {
       {/* Server-Rendered SEO, AEO & GEO Knowledge Directory for Search & AI Engines */}
       <section
         aria-label="Library Sections, Book Summaries & Frequently Asked Questions"
-        className="relative z-10 border-t border-cyan-200/10 bg-[#050b16]/95 px-4 py-12 text-slate-50 sm:px-6 lg:px-8"
+        className="relative z-10 border-t border-white/[0.08] bg-[#07080d]/95 px-4 py-14 text-[#f5efe6] sm:px-6 lg:px-8"
       >
         <div className="mx-auto max-w-7xl space-y-12">
           {/* Category Summaries Directory */}
           <div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-50">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#f8f3ea]">
               Explore Book Sections &amp; Curated Summaries
             </h2>
-            <p className="mt-2 max-w-3xl text-xs sm:text-sm text-cyan-200/75">
-              Every shelf on BOOKISH is organized by topic with dedicated book
+            <p className="mt-2 max-w-3xl text-xs sm:text-sm text-slate-300/80">
+              Every shelf on BHIKMANGA is organized by topic with dedicated book
               summaries, structured study takeaways, and instant online reading.
             </p>
 
@@ -48,27 +48,27 @@ export default function HomePage() {
               {categoryInfos.map(({ name, count, info }) => (
                 <article
                   key={info.slug}
-                  className="rounded-2xl border border-cyan-200/15 bg-[#0b1324]/92 p-5"
+                  className="rounded-2xl border border-white/[0.08] bg-[#0d1018]/90 p-5 transition hover:border-[#d4af7a]/35"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-serif text-lg font-bold text-slate-100">
+                    <h3 className="font-serif text-lg font-bold text-[#f5efe6]">
                       <Link
                         href={`/category/${info.slug}`}
-                        className="hover:text-teal-300 transition"
+                        className="hover:text-[#d4af7a] transition"
                       >
                         {name}
                       </Link>
                     </h3>
-                    <span className="rounded-full bg-teal-500/15 px-2.5 py-0.5 text-[11px] font-medium text-teal-300">
+                    <span className="rounded-full border border-[#d4af7a]/25 bg-[#d4af7a]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#e4c694]">
                       {count} Books
                     </span>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-200/75">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-300/75">
                     {info.summary}
                   </p>
                   <Link
                     href={`/category/${info.slug}`}
-                    className="mt-3 inline-block text-xs font-semibold text-teal-300 hover:underline"
+                    className="mt-3 inline-block text-xs font-semibold text-[#d4af7a] hover:underline"
                   >
                     Browse {name} shelf →
                   </Link>
@@ -78,20 +78,20 @@ export default function HomePage() {
           </div>
 
           {/* Site-Wide Answer Engine Optimization (AEO) FAQ */}
-          <div className="rounded-3xl border border-cyan-200/15 bg-[#091020]/92 p-6 sm:p-8">
-            <h2 className="font-serif text-2xl font-bold text-slate-50">
-              Frequently Asked Questions About BOOKISH
+          <div className="rounded-3xl border border-white/[0.08] bg-[#0b0e16]/90 p-6 sm:p-8">
+            <h2 className="font-serif text-2xl font-bold text-[#f8f3ea]">
+              Frequently Asked Questions About BHIKMANGA
             </h2>
             <dl className="mt-5 grid gap-5 md:grid-cols-2">
               {SITE_WIDE_FAQS.map((faq) => (
                 <div
                   key={faq.question}
-                  className="rounded-2xl border border-cyan-200/10 bg-black/35 p-4"
+                  className="rounded-2xl border border-white/[0.07] bg-black/30 p-4"
                 >
-                  <dt className="font-serif text-base font-semibold text-cyan-200">
+                  <dt className="font-serif text-base font-semibold text-[#e6c997]">
                     {faq.question}
                   </dt>
-                  <dd className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-200/80">
+                  <dd className="mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-300/80">
                     {faq.answer}
                   </dd>
                 </div>

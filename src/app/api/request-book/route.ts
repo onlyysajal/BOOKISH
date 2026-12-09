@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          content: `📚 **New Bookish Request (${entry.requestId})**\n**Book:** ${entry.bookName}\n**Author:** ${entry.author}\n**Language:** ${entry.language}\n**Requested By:** ${entry.requesterName}${entry.requesterEmail ? ` (${entry.requesterEmail})` : ''}${entry.notes ? `\n**Notes:** ${entry.notes}` : ''}`,
+          content: `📚 **New BHIKMANGA Request (${entry.requestId})**\n**Book:** ${entry.bookName}\n**Author:** ${entry.author}\n**Language:** ${entry.language}\n**Requested By:** ${entry.requesterName}${entry.requesterEmail ? ` (${entry.requesterEmail})` : ''}${entry.notes ? `\n**Notes:** ${entry.notes}` : ''}`,
           ...entry,
         }),
       });

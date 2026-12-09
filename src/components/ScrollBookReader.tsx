@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { Suspense, useEffect, useRef, useState, useCallback, useMemo, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Info,
   Lock,
   Maximize2,
@@ -25,12 +27,22 @@ import {
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { Book } from '@/lib/books';
 import { getBookTheme } from '@/lib/book-themes';
-import LibraryScene from '@/components/three/LibraryScene';
-import BookOpenAnimation from '@/components/three/BookOpenAnimation';
-import { MangaThrowAnimation } from '@/components/three/MangaThrowAnimation';
 import { MangaBurnExitAnimation } from '@/components/MangaBurnExitAnimation';
 import { MangaMistLoader } from '@/components/MangaMistLoader';
 import BookLoader from '@/components/BookLoader';
+import {
+  getEmptyArraySnapshot,
+  getFavoritesSnapshot,
+  getProgressSnapshot,
+  saveReadingProgress,
+  subscribeReaderStorage,
+  toggleFavoriteBook,
+  type ReadingProgressEntry,
+} from '@/lib/reader-storage';
+
+const LibraryScene = dynamic(() => import('@/components/three/LibraryScene'), {
+  ssr: false,
+});
 import {
   playPageTurnSound,
   setAmbientMusicDucked,
@@ -69,28 +81,34 @@ const THEME_FILTER: Record<ReadTheme, string> = {
 export default function ScrollBookReader({
   book,
   relatedBooks,
-  skipInitialAnimation = false,
 }: ScrollBookReaderProps) {
   const router = useRouter();
   const bookTheme = useMemo(() => getBookTheme(book), [book]);
 
-  const [showOpeningAnim, setShowOpeningAnim] = useState(!skipInitialAnimation);
   const [exitingManga, setExitingManga] = useState(false);
-  const [mistReady, setMistReady] = useState(false);
+  const [mistDismissed, setMistDismissed] = useState(false);
   const hasFirstPaintRef = useRef(false);
-  const handleOpenAnimComplete = useCallback(() => {
-    setShowOpeningAnim(false);
-    if (hasFirstPaintRef.current) {
-      setMistReady(true);
-    }
-  }, []);
-  const handleMistComplete = useCallback(() => setMistReady(true), []);
+  const handleMistComplete = useCallback(() => setMistDismissed(true), []);
   const mangaExitNavigatedRef = useRef(false);
   const handleExitMangaComplete = useCallback(() => {
     if (mangaExitNavigatedRef.current) return;
     mangaExitNavigatedRef.current = true;
     router.push('/manga');
   }, [router]);
+
+  const rawFavs = useSyncExternalStore(
+    subscribeReaderStorage,
+    getFavoritesSnapshot,
+    getEmptyArraySnapshot
+  );
+  const isFavorite = useMemo(() => {
+    try {
+      const ids = JSON.parse(rawFavs) as string[];
+      return Array.isArray(ids) && ids.includes(book.id);
+    } catch {
+      return false;
+    }
+  }, [rawFavs, book.id]);
   const [focusMode, setFocusMode] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [theme, setTheme] = useState<ReadTheme>(
@@ -265,7 +283,7 @@ export default function ScrollBookReader({
           // Ignore clipboard permissions
         }
         triggerTemporaryShield(
-          'Screenshots, saving, and printing are disabled in BOOKISH Reader.'
+          'Screenshots, saving, and printing are disabled in BHIKMANGA Reader.'
         );
       }
     };
@@ -445,6 +463,13 @@ export default function ScrollBookReader({
         }
         setPdfDoc(doc);
         setNumPages(doc.numPages);
+        try {
+          const prog = JSON.parse(getProgressSnapshot()) as Record<string, ReadingProgressEntry>;
+          const saved = prog[book.id];
+          if (saved && saved.page > 1 && saved.page <= doc.numPages) {
+            setCurrentPage(saved.page);
+          }
+        } catch {}
         setLoadingProgress(100);
       } catch (err) {
         if (!active) return;
@@ -592,6 +617,14 @@ export default function ScrollBookReader({
           pageForText = rendered.page;
           baseHeight = rendered.baseViewport.height;
         }
+        saveReadingProgress({
+          bookId: book.id,
+          slug: book.slug,
+          title: book.title,
+          page: currentPage,
+          numPages: pdfDoc.numPages,
+          updatedAt: Date.now(),
+        });
 
         // Pre-render next page cleanly on idle so flipping forward feels instant
         idleTimer = setTimeout(async () => {
@@ -637,7 +670,7 @@ export default function ScrollBookReader({
         prefetchRenderTask?.cancel();
       } catch {}
     };
-  }, [book.id, pdfDoc, currentPage, zoom, focusMode, viewportEpoch, isManga]);
+  }, [book.id, book.slug, book.title, pdfDoc, currentPage, zoom, focusMode, viewportEpoch, isManga]);
 
   const stopSpeech = useCallback(() => {
     ttsActiveRef.current = false;
@@ -867,7 +900,7 @@ export default function ScrollBookReader({
       unlockAudio();
       if (e.touches.length >= 3) {
         triggerTemporaryShield(
-          'Multi-finger screenshot gesture is blocked in BOOKISH Protected Mode.'
+          'Multi-finger screenshot gesture is blocked in BHIKMANGA Protected Mode.'
         );
         touchStartRef.current = null;
         pinchRef.current = null;
@@ -897,7 +930,7 @@ export default function ScrollBookReader({
     (e: React.TouchEvent<HTMLDivElement>) => {
       if (e.touches.length >= 3) {
         triggerTemporaryShield(
-          'Multi-finger screenshot gesture is blocked in BOOKISH Protected Mode.'
+          'Multi-finger screenshot gesture is blocked in BHIKMANGA Protected Mode.'
         );
         return;
       }
@@ -1055,29 +1088,13 @@ export default function ScrollBookReader({
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
         </div>
       ) : (
-        <LibraryScene dimmed={true} paused={focusMode} />
+        <Suspense fallback={null}>
+          <LibraryScene dimmed={true} paused={focusMode} />
+        </Suspense>
       )}
 
-      {/* Opening-only animation while PDF loads cleanly underneath */}
-      {showOpeningAnim &&
-        (isManga ? (
-          <MangaThrowAnimation
-            bookId={book.id}
-            title={book.title}
-            coverUrl={book.coverUrl}
-            onComplete={handleOpenAnimComplete}
-          />
-        ) : (
-          <BookOpenAnimation
-            bookId={book.id}
-            title={book.title}
-            spineColor={book.spineColor}
-            onComplete={handleOpenAnimComplete}
-          />
-        ))}
-
-      {/* Manga-only "LOST IN MIST" loading screen */}
-      {isManga && !showOpeningAnim && !mistReady && (
+      {/* Manga-only lightweight "LOST IN MIST" loading screen while Page 1 streams */}
+      {isManga && !mistDismissed && !hasFirstPaint && (
         <MangaMistLoader
           title={book.title}
           progress={loadingProgress}
@@ -1135,10 +1152,15 @@ export default function ScrollBookReader({
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`}
+                  src={
+                    book.coverUrl ||
+                    (book.localPath
+                      ? `/api/cover/${encodeURIComponent(book.id)}`
+                      : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`)
+                  }
                   alt={book.title}
                   referrerPolicy="no-referrer"
-                  className="h-28 w-20 rounded-xl border border-amber-200/20 object-cover shadow-lg"
+                  className="h-28 w-20 rounded-xl border border-[#d4af7a]/25 object-cover shadow-lg"
                 />
                 <div>
                   <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
@@ -1172,7 +1194,7 @@ export default function ScrollBookReader({
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-xs text-amber-200/80">
                 <span>
-                  Curated in <strong className="text-amber-50">BOOKISH Digital Library</strong>
+                  Curated in <strong className="text-amber-50">BHIKMANGA Digital Library</strong>
                 </span>
                 <Link
                   href="/#request-book"
@@ -1238,6 +1260,20 @@ export default function ScrollBookReader({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => toggleFavoriteBook(book.id)}
+                title={isFavorite ? 'Saved in Favorites' : 'Save Bookmark'}
+                aria-label={isFavorite ? 'Remove from favorites' : 'Save bookmark'}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-medium transition ${
+                  isFavorite
+                    ? 'border-rose-400/60 bg-rose-500/20 text-rose-200'
+                    : 'border-white/15 bg-black/45 text-amber-100 hover:border-[#d4af7a]/50'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+
               <button
                 type="button"
                 onClick={() => setShowAbout(true)}
@@ -1440,17 +1476,22 @@ export default function ScrollBookReader({
           </div>
         ) : !pdfDoc ? (
           isManga ? null : (
-          <div className="mx-auto max-w-xl rounded-3xl border border-amber-200/15 bg-[#120c08]/92 p-6 sm:p-8 text-center">
+          <div className="mx-auto max-w-xl rounded-3xl border border-[#d4af7a]/20 bg-[#0b0e17]/92 p-6 sm:p-8 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`}
+              src={
+                book.coverUrl ||
+                (book.localPath
+                  ? `/api/cover/${encodeURIComponent(book.id)}`
+                  : `https://lh3.googleusercontent.com/d/${encodeURIComponent(book.id)}=w320`)
+              }
               alt={book.title}
               referrerPolicy="no-referrer"
-              className="mx-auto mb-3 h-32 w-24 rounded-xl border border-amber-200/20 object-cover shadow-xl"
+              className="mx-auto mb-3 h-32 w-24 rounded-xl border border-[#d4af7a]/25 object-cover shadow-xl"
             />
             <BookLoader
               title={book.title}
-              subtitle="Opening BOOKISH reader..."
+              subtitle="Opening BHIKMANGA reader..."
               progress={loadingProgress}
             />
           </div>
@@ -1530,18 +1571,9 @@ export default function ScrollBookReader({
                 )}
 
                 {!hasFirstPaint && (
-                  <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-4 text-xs text-amber-200/75">
-                    <div className="bookish-enhanced-book scale-90" aria-hidden="true">
-                      <div className="bookish-enhanced-cover-left" />
-                      <div className="bookish-enhanced-cover-right" />
-                      <div className="bookish-enhanced-spine" />
-                      <div className="bookish-enhanced-leaf leaf-1" />
-                      <div className="bookish-enhanced-leaf leaf-2" />
-                      <div className="bookish-enhanced-leaf leaf-3" />
-                      <div className="bookish-enhanced-leaf leaf-4" />
-                      <div className="bookish-enhanced-ribbon" />
-                    </div>
-                    <span className="tracking-wide">Preparing crisp page 1...</span>
+                  <div className="flex h-[54dvh] w-[76vw] max-w-[520px] flex-col items-center justify-center gap-3 text-xs text-slate-400">
+                    <div className="h-7 w-7 rounded-full border-2 border-[#d4af7a]/25 border-t-[#d4af7a] animate-spin" />
+                    <span className="tracking-wide">Rendering page 1...</span>
                   </div>
                 )}
 
@@ -1562,7 +1594,7 @@ export default function ScrollBookReader({
                     className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-16 overflow-hidden opacity-[0.06]"
                   >
                     <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
-                      BOOKISH • DIGITAL LIBRARY
+                      BHIKMANGA • DIGITAL LIBRARY
                     </span>
                     <span className="-rotate-24 whitespace-nowrap font-serif text-base sm:text-2xl font-bold tracking-[0.28em] text-amber-900">
                       PROTECTED • NO SCREENSHOT
@@ -1684,7 +1716,7 @@ export default function ScrollBookReader({
                   About This Book
                 </span>
                 <span className="text-xs text-amber-300/75">
-                  BOOKISH Protected Reader
+                  BHIKMANGA Protected Reader
                 </span>
               </div>
               <p className="mt-3 text-xs sm:text-sm leading-relaxed text-amber-100/85">
@@ -1715,7 +1747,12 @@ export default function ScrollBookReader({
                       <div className="aspect-[2/3] overflow-hidden rounded-lg bg-[#1b120c]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={`https://lh3.googleusercontent.com/d/${encodeURIComponent(rel.id)}=w320`}
+                          src={
+                            rel.coverUrl ||
+                            (rel.localPath
+                              ? `/api/cover/${encodeURIComponent(rel.id)}`
+                              : `https://lh3.googleusercontent.com/d/${encodeURIComponent(rel.id)}=w320`)
+                          }
                           alt={rel.title}
                           loading="lazy"
                           referrerPolicy="no-referrer"

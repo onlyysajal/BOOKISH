@@ -7,7 +7,7 @@ export async function GET() {
       version:
         process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ||
         process.env.VERCEL_DEPLOYMENT_ID ||
-        'bookish-live',
+        'bhikmanga-live',
       totalBooks: BOOKS.length,
       timestamp: Date.now(),
     },

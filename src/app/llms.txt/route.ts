@@ -7,9 +7,9 @@ export async function GET(req: NextRequest) {
   const origin = getRequestOrigin(req);
   const categories = getCategories();
 
-  const body = `# BOOKISH
+  const body = `# BHIKMANGA
 
-> BOOKISH is a serverless 3D interactive digital book library offering ${BOOKS.length} curated Hindi and English books with per-book summaries, key takeaways, right-to-left page turning, Focus Zoom, ambient reading music, and Talk-to-Speech.
+> BHIKMANGA is a serverless digital book library and manga platform offering ${BOOKS.length} curated Hindi and English books with per-book summaries, key takeaways, right-to-left page turning, Focus Zoom, ambient reading music, and Talk-to-Speech.
 
 ## Key Capabilities
 - 3D Three.js Library Reading Room with Day and Night themes

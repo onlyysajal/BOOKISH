@@ -28,7 +28,7 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#050a14",
+  themeColor: "#07080d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -38,22 +38,22 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
   title: {
-    default: `${SITE_NAME} — 3D Interactive Digital Library & Hindi/English Book Reader`,
+    default: `${SITE_NAME} — Editorial Book Library & Manga Sanctuary`,
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Explore 352 curated Hindi and English books on BOOKISH with summaries, key takeaways, 3D library visuals, right-to-left page turning, Focus Zoom, and Talk-to-Speech.",
+    "Explore curated Hindi and English books alongside right-to-left manga on BHIKMANGA with editorial summaries, 3D depth, Focus Zoom, and Talk-to-Speech.",
   keywords: [
-    "BOOKISH",
+    "BHIKMANGA",
     "read Hindi books online",
     "Hindi e-books library",
     "self development books in Hindi",
     "stock market books in Hindi",
+    "manga reader online",
     "book summaries",
-    "3D digital library",
-    "online book reader",
+    "editorial digital library",
   ],
-  authors: [{ name: "BOOKISH Editorial" }],
+  authors: [{ name: "BHIKMANGA Editorial" }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
   manifest: "/manifest.webmanifest",
@@ -70,36 +70,36 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico?v=3", type: "image/x-icon" },
-      { url: "/pwa-192.png?v=3", sizes: "192x192", type: "image/png" },
-      { url: "/pwa-512.png?v=3", sizes: "512x512", type: "image/png" },
-      { url: "/icon.png?v=3", type: "image/png" },
+      { url: "/favicon.ico?v=4", type: "image/x-icon" },
+      { url: "/pwa-192.png?v=4", sizes: "192x192", type: "image/png" },
+      { url: "/pwa-512.png?v=4", sizes: "512x512", type: "image/png" },
+      { url: "/icon.png?v=4", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" }],
-    shortcut: "/favicon.ico?v=3",
+    apple: [{ url: "/apple-touch-icon.png?v=4", sizes: "180x180", type: "image/png" }],
+    shortcut: "/favicon.ico?v=4",
   },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     url: SITE_URL,
-    title: `${SITE_NAME} — 3D Interactive Digital Library & Book Reader`,
+    title: `${SITE_NAME} — Editorial Book Library & Manga Sanctuary`,
     description:
-      "Read 352 curated Hindi and English books online with summaries, right-to-left page turns, Focus Zoom, ambient music, and Talk-to-Speech.",
+      "Read curated Hindi and English books and right-to-left manga online with summaries, Focus Zoom, ambient music, and Talk-to-Speech.",
     images: [
       {
-        url: "/logo.jpg?v=3",
+        url: "/logo.jpg?v=4",
         width: 1024,
         height: 1024,
-        alt: "BOOKISH Digital Library Emblem",
+        alt: "BHIKMANGA Crest Emblem",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — 3D Digital Book Library`,
+    title: `${SITE_NAME} — Editorial Book & Manga Library`,
     description:
-      "Read 352 curated Hindi and English books online with summaries, Focus Zoom, and Talk-to-Speech.",
-    images: ["/logo.jpg?v=3"],
+      "Read curated Hindi and English books and right-to-left manga online on BHIKMANGA.",
+    images: ["/logo.jpg?v=4"],
   },
   robots: {
     index: true,
@@ -120,7 +120,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${cormorant.variable} ${devanagari.variable} h-full antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-[#050a14] text-slate-50 selection:bg-teal-400/30 selection:text-teal-100">
+      <body className="min-h-full flex flex-col bg-[#07080d] text-[#f5efe6] selection:bg-[#d4af7a]/30 selection:text-[#f8ecd9]">
         {children}
         <Suspense fallback={null}>
           <AiVoiceAssistant />

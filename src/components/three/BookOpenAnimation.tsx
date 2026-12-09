@@ -30,7 +30,7 @@ function createTitleTexture(title: string, spineColor: string): THREE.CanvasText
     ctx.fillStyle = '#e8c97a';
     ctx.font = '600 18px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('BOOKISH ARCHIVE', 256, 95);
+    ctx.fillText('BHIKMANGA ARCHIVE', 256, 95);
 
     ctx.fillStyle = '#f8ebd2';
     ctx.font = 'bold 30px Georgia, serif';

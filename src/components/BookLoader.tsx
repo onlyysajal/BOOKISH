@@ -6,60 +6,46 @@ interface BookLoaderProps {
   progress?: number;
 }
 
+/**
+ * Lightweight editorial loading placeholder shown only while a book's PDF bytes are actively fetching.
+ */
 export default function BookLoader({
-  title = 'Opening Your Volume',
-  subtitle = 'Preparing pages from the archive...',
+  title = 'Loading Volume',
+  subtitle = 'Fetching pages...',
   progress,
 }: BookLoaderProps) {
   const stageLabel =
     typeof progress === 'number'
-      ? progress < 35
+      ? progress < 40
         ? 'Connecting to archive...'
-        : progress < 75
-          ? 'Streaming book pages...'
-          : 'Rendering crisp canvas...'
+        : progress < 80
+          ? 'Streaming pages...'
+          : 'Rendering first page...'
       : subtitle;
 
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
-      {/* Enhanced 3D Hardcover Book Turning Pages Loader */}
-      <div className="relative flex items-center justify-center">
-        {/* Warm golden aura glow */}
-        <div
-          aria-hidden="true"
-          className="absolute h-28 w-36 rounded-full bg-amber-400/20 blur-2xl animate-pulse"
-        />
-
-        <div className="bookish-enhanced-book" aria-hidden="true">
-          <div className="bookish-enhanced-cover-left" />
-          <div className="bookish-enhanced-cover-right" />
-          <div className="bookish-enhanced-spine" />
-          <div className="bookish-enhanced-leaf leaf-1" />
-          <div className="bookish-enhanced-leaf leaf-2" />
-          <div className="bookish-enhanced-leaf leaf-3" />
-          <div className="bookish-enhanced-leaf leaf-4" />
-          <div className="bookish-enhanced-ribbon" />
-        </div>
+    <div className="flex flex-col items-center justify-center px-6 py-8 text-center">
+      <div className="relative h-10 w-10">
+        <span className="absolute inset-0 rounded-full border-2 border-[#d4af7a]/20" />
+        <span className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#d4af7a] animate-spin" />
       </div>
 
-      <h3 className="mt-7 font-serif text-xl sm:text-2xl font-bold tracking-wide text-amber-50">
+      <h3 className="mt-5 font-serif text-lg sm:text-xl font-semibold tracking-wide text-[#f6efe2]">
         {title}
       </h3>
-      <p className="mt-1.5 text-xs sm:text-sm text-amber-200/80">
-        {stageLabel}
-      </p>
+      <p className="mt-1 text-xs text-slate-400">{stageLabel}</p>
 
       {typeof progress === 'number' && (
-        <div className="mt-5 w-60 sm:w-72">
-          <div className="h-2 w-full overflow-hidden rounded-full border border-amber-300/20 bg-black/60 p-0.5">
+        <div className="mt-4 w-56 sm:w-64">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-600 via-amber-300 to-amber-500 transition-all duration-300 shadow-[0_0_12px_rgba(251,191,36,0.6)]"
+              className="h-full rounded-full bg-gradient-to-r from-[#b08448] via-[#d4af7a] to-[#f6e6c4] transition-all duration-300"
               style={{ width: `${Math.max(8, Math.min(100, progress))}%` }}
             />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] font-medium tracking-wider text-amber-300/80">
+          <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>{subtitle}</span>
-            <span>{Math.round(progress)}%</span>
+            <span className="tabular-nums text-[#d4af7a]">{Math.round(progress)}%</span>
           </div>
         </div>
       )}

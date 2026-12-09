@@ -158,7 +158,7 @@ export function AiVoiceAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Hi! I am BOOKISH AI. Say "turn the page", "next", or "aage" while reading, or ask me to open any book or switch to Manga Section.',
+      text: 'Hi! I am BHIKMANGA AI. Say "turn the page", "next", or "aage" while reading, or ask me to open any book or switch to Manga Section.',
     },
   ]);
 
@@ -396,18 +396,18 @@ export function AiVoiceAssistant() {
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-[65] flex flex-col items-start gap-2.5">
+    <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-[65] flex flex-col items-start gap-2.5">
       {/* Assistant Drawer */}
       {open && (
-        <div className="w-[310px] sm:w-[340px] rounded-2xl border border-cyan-400/35 bg-[#070b14]/95 p-3.5 text-slate-100 shadow-[0_12px_48px_rgba(6,182,212,0.28)] backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-cyan-300/15 pb-2.5">
+        <div className="w-[min(calc(100vw-1.5rem),340px)] rounded-2xl border border-[#d4af7a]/35 bg-[#090c14]/96 p-3.5 text-slate-100 shadow-[0_12px_48px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-cyan-400" />
+              <Sparkles className="h-4 w-4 text-[#d4af7a]" />
               <div>
-                <p className="font-serif text-sm font-bold text-white">
-                  BOOKISH AI Assistant
+                <p className="font-serif text-sm font-bold text-[#f8f3ea]">
+                  BHIKMANGA AI Assistant
                 </p>
-                <p className="text-[10px] text-cyan-300/80">
+                <p className="text-[10px] text-[#d4af7a]/80">
                   Voice &amp; 3D Reading Companion
                 </p>
               </div>
@@ -501,10 +501,10 @@ export function AiVoiceAssistant() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          title="Open BOOKISH 3D AI Assistant"
-          aria-label="Open BOOKISH AI Assistant"
-          className={`group relative flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-full border bg-[#060b16]/90 shadow-[0_0_24px_rgba(34,211,238,0.45)] backdrop-blur-md transition hover:scale-105 ${
-            listening ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-cyan-400/50'
+          title="Open BHIKMANGA 3D AI Assistant"
+          aria-label="Open BHIKMANGA AI Assistant"
+          className={`group relative flex h-[48px] w-[48px] sm:h-[54px] sm:w-[54px] items-center justify-center overflow-hidden rounded-full border bg-[#080b13]/92 shadow-[0_6px_28px_rgba(0,0,0,0.6)] backdrop-blur-md transition hover:scale-105 ${
+            listening ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-[#d4af7a]/45'
           }`}
         >
           <ThreeAiOrb active={listening} />

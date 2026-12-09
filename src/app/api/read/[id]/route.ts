@@ -467,7 +467,7 @@ async function proxyDrivePdf(req: NextRequest, id: string, method: 'GET' | 'HEAD
 
   if (isBlockedNavigation(req)) {
     return NextResponse.json(
-      { error: 'Direct downloading is disabled. Open this book inside Bookish Reader.' },
+      { error: 'Direct downloading is disabled. Open this book inside BHIKMANGA Reader.' },
       { status: 403 }
     );
   }

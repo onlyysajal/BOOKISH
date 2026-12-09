@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -8,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -25,10 +27,15 @@ import type { Book } from '@/lib/books';
 import { getBookSeoProfile } from '@/lib/book-seo';
 import { warmMangaBook } from '@/lib/manga-preload';
 import { playBookOpenSound, unlockAudio } from '@/lib/page-sound';
-import { CursedMangaScene } from '@/components/three/CursedMangaScene';
 import Navbar from '@/components/Navbar';
+import BrandLogo from '@/components/BrandLogo';
 import RequestBookSection from '@/components/RequestBookSection';
 import { RealmTransitionOverlay } from '@/components/RealmTransitionOverlay';
+
+const CursedMangaScene = dynamic(
+  () => import('@/components/three/CursedMangaScene').then((m) => m.CursedMangaScene),
+  { ssr: false }
+);
 
 interface MangaCatalogProps {
   books: Book[];
@@ -306,7 +313,9 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
 
   return (
     <div className="relative min-h-screen flex flex-col bg-[#05020b] text-indigo-50">
-      <CursedMangaScene paused={returningToNormal} />
+      <Suspense fallback={null}>
+        <CursedMangaScene paused={returningToNormal} />
+      </Suspense>
 
       {aboutBook && aboutSeo && (
         <div
@@ -394,7 +403,7 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
       />
 
       {!returningToNormal && (
-        <main className="relative z-10 flex-1">
+        <main className="relative z-10 flex-1 overflow-x-clip">
           {/* Split Manga Spotlight Hero + Dual Series Deck */}
           <section className="mx-auto max-w-7xl px-3 pt-5 pb-6 sm:px-6 lg:px-8">
             <div className="grid gap-5 rounded-3xl border border-indigo-400/30 bg-[#0a0417]/86 p-5 shadow-[0_0_60px_rgba(79,70,229,0.3)] backdrop-blur-md sm:p-7 lg:grid-cols-12 lg:items-center">
@@ -685,6 +694,22 @@ export default function MangaCatalog({ books }: MangaCatalogProps) {
           )}
         </main>
       )}
+
+      <footer className="relative z-10 border-t border-indigo-400/20 bg-[#04010a]/95 px-4 py-8 text-indigo-200/75 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <BrandLogo
+            variant="manga"
+            size="sm"
+            subtitle="Cursed Manga Sanctuary • Right-to-Left"
+          />
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <Link href="/" className="hover:text-white transition">
+              Normal Book Library
+            </Link>
+            <span>© 2026 BHIKMANGA</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

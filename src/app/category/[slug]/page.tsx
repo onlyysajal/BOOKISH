@@ -43,7 +43,7 @@ export async function generateMetadata({
       `${info.name} books`,
       `${info.name} Hindi books`,
       `read ${info.name} books online`,
-      'BOOKISH library',
+      'BHIKMANGA library',
     ],
     alternates: {
       canonical: canonicalUrl,

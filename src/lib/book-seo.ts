@@ -1,13 +1,13 @@
 import type { Book } from '@/lib/books';
 
-export const SITE_NAME = 'BOOKISH';
+export const SITE_NAME = 'BHIKMANGA';
 const rawEnvSiteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : '') ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-  'https://bookish.vercel.app';
+  'https://bhikmanga.vercel.app';
 export const SITE_URL = rawEnvSiteUrl.replace(/\/+$/, '');
 
 export interface FaqItem {
@@ -65,7 +65,7 @@ const CATEGORY_DETAILS: Record<
   'Anime & Manga': {
     headline: 'Jujutsu Kaisen (JJK) & Spy x Family Manga — Read Right-to-Left',
     summary:
-      'Read Jujutsu Kaisen (JJK) Volumes 1 through 10 and Spy x Family Chapters 1 through 10 (Full Color) in authentic right-to-left manga reading flow on BOOKISH. Enjoy razor-sharp ink & full-color contrast, two-finger Pinch Zoom, Full Screen mode, and crisp page-turn sound effects.',
+      'Read Jujutsu Kaisen (JJK) Volumes 1 through 10 and Spy x Family Chapters 1 through 10 (Full Color) in authentic right-to-left manga reading flow on BHIKMANGA. Enjoy razor-sharp ink & full-color contrast, two-finger Pinch Zoom, Full Screen mode, and crisp page-turn sound effects.',
     highlights: [
       'Authentic right-to-left (RTL) Japanese manga page-turning experience.',
       'Includes Jujutsu Kaisen (JJK) Volumes 1–10 and Spy x Family Chapters 1–10 (Full Color).',
@@ -73,21 +73,21 @@ const CATEGORY_DETAILS: Record<
     ],
     faqs: [
       {
-        question: 'Which Anime & Manga volumes are available on BOOKISH?',
+        question: 'Which Anime & Manga volumes are available on BHIKMANGA?',
         answer:
-          'BOOKISH features Spy x Family Chapters 1 to 10 (Full Color) and Jujutsu Kaisen (JJK) Volumes 1 to 10 in the Manga Section, readable online right-to-left.',
+          'BHIKMANGA features Spy x Family Chapters 1 to 10 (Full Color) and Jujutsu Kaisen (JJK) Volumes 1 to 10 in the Manga Section, readable online right-to-left.',
       },
       {
-        question: 'Does BOOKISH support right-to-left reading for manga?',
+        question: 'Does BHIKMANGA support right-to-left reading for manga?',
         answer:
-          'Yes. BOOKISH turns pages from right to left naturally with touch swipe, Pinch Zoom, and Full Screen Mode across Android, iOS, and desktop.',
+          'Yes. BHIKMANGA turns pages from right to left naturally with touch swipe, Pinch Zoom, and Full Screen Mode across Android, iOS, and desktop.',
       },
     ],
   },
   'General Wisdom': {
     headline: 'Hindi & Bilingual Wisdom, Classics & Knowledge Books',
     summary:
-      'Explore the BOOKISH General Wisdom shelf featuring curated Hindi and English books on practical knowledge, communication, daily philosophy, and timeless insights—all readable online in Full Screen and Focus Zoom.',
+      'Explore the BHIKMANGA General Wisdom shelf featuring curated Hindi and English books on practical knowledge, communication, daily philosophy, and timeless insights—all readable online in Full Screen and Focus Zoom.',
     highlights: [
       'Wide selection of Hindi and bilingual non-fiction and practical guides.',
       'Covers everyday wisdom, general knowledge, communication, and life skills.',
@@ -95,7 +95,7 @@ const CATEGORY_DETAILS: Record<
     ],
     faqs: [
       {
-        question: 'What books are available in the BOOKISH General Wisdom section?',
+        question: 'What books are available in the BHIKMANGA General Wisdom section?',
         answer:
           'General Wisdom features curated Hindi and bilingual titles covering practical life skills, philosophy, communication, and foundational knowledge.',
       },
@@ -109,7 +109,7 @@ const CATEGORY_DETAILS: Record<
   'Business & Entrepreneurship': {
     headline: 'Business Strategy, Startups, Leadership & Marketing Books',
     summary:
-      'Discover actionable books on entrepreneurship, digital marketing, SEO, sales psychology, leadership, and corporate Chanakya strategy in Hindi and English on BOOKISH.',
+      'Discover actionable books on entrepreneurship, digital marketing, SEO, sales psychology, leadership, and corporate Chanakya strategy in Hindi and English on BHIKMANGA.',
     highlights: [
       'Covers startup stories, business ideas, digital & affiliate marketing, and sales mastery.',
       'Includes Indian leadership classics and management playbooks.',
@@ -117,23 +117,23 @@ const CATEGORY_DETAILS: Record<
     ],
     faqs: [
       {
-        question: 'Which Business & Entrepreneurship books are on BOOKISH?',
+        question: 'Which Business & Entrepreneurship books are on BHIKMANGA?',
         answer:
-          'BOOKISH offers 26 curated books on business ideas, startup journeys, leadership, SEO, digital marketing, and management in Hindi and English.',
+          'BHIKMANGA offers 26 curated books on business ideas, startup journeys, leadership, SEO, digital marketing, and management in Hindi and English.',
       },
     ],
   },
   'Literature & Stories': {
     headline: 'Classic Novels, Short Stories & Literary Works in Hindi',
     summary:
-      'Enjoy timeless stories, classic Hindi novels by Munshi Premchand, allegorical fiction, poetry, and imaginative tales presented for immersive online reading on BOOKISH.',
+      'Enjoy timeless stories, classic Hindi novels by Munshi Premchand, allegorical fiction, poetry, and imaginative tales presented for immersive online reading on BHIKMANGA.',
     highlights: [
       'Includes beloved literary classics, short story collections, and novels.',
       'Smooth right-to-left page turns with paper sound effects.',
     ],
     faqs: [
       {
-        question: 'Can I read Hindi storybooks and novels online on BOOKISH?',
+        question: 'Can I read Hindi storybooks and novels online on BHIKMANGA?',
         answer:
           'Yes. Literature & Stories brings together classic Hindi novels, short stories, and literary translations readable right in your browser.',
       },
@@ -158,30 +158,30 @@ const CATEGORY_DETAILS: Record<
   'Network Marketing': {
     headline: 'Network Marketing, Direct Selling & Presentation Books in Hindi',
     summary:
-      'Learn ethical team building, interpersonal persuasion, presentation mastery, and duplicatable leadership systems through curated Hindi Network Marketing books on BOOKISH.',
+      'Learn ethical team building, interpersonal persuasion, presentation mastery, and duplicatable leadership systems through curated Hindi Network Marketing books on BHIKMANGA.',
     highlights: [
       'Step-by-step communication and presentation playbooks in Hindi.',
       'Covers prospecting mindset, leadership duplication, and long-term business habits.',
     ],
     faqs: [
       {
-        question: 'Which Network Marketing books can I read on BOOKISH?',
+        question: 'Which Network Marketing books can I read on BHIKMANGA?',
         answer:
-          'BOOKISH hosts 22 Network Marketing books in Hindi covering presentation skills, team leadership, and relationship-driven growth.',
+          'BHIKMANGA hosts 22 Network Marketing books in Hindi covering presentation skills, team leadership, and relationship-driven growth.',
       },
     ],
   },
   'Stock Market & Finance': {
     headline: 'Stock Market, Technical Analysis & Investing Books in Hindi',
     summary:
-      'Master equity investing, technical chart analysis, wealth compounding, and investor psychology with curated Hindi Stock Market and Finance books on BOOKISH.',
+      'Master equity investing, technical chart analysis, wealth compounding, and investor psychology with curated Hindi Stock Market and Finance books on BHIKMANGA.',
     highlights: [
       'Covers technical analysis, fundamental investing principles, and market discipline.',
       'Pinch Zoom & Full Screen Mode let you inspect financial charts sharply.',
     ],
     faqs: [
       {
-        question: 'Are there Hindi Stock Market books for beginners on BOOKISH?',
+        question: 'Are there Hindi Stock Market books for beginners on BHIKMANGA?',
         answer:
           'Yes. The Stock Market & Finance shelf includes 43 Hindi books on share market basics, technical analysis, mutual funds, and wealth creation.',
       },
@@ -190,14 +190,14 @@ const CATEGORY_DETAILS: Record<
   'Self Development': {
     headline: 'Self Development, Mindset & Habit Mastery Books',
     summary:
-      'Build lasting discipline, emotional resilience, goal clarity, and peak daily habits with 59 curated Self Development books available to read online on BOOKISH.',
+      'Build lasting discipline, emotional resilience, goal clarity, and peak daily habits with 59 curated Self Development books available to read online on BHIKMANGA.',
     highlights: [
       'Actionable frameworks for confidence, time mastery, and positive thinking.',
       'Supports Full Screen Focus Mode, Sepia/Night themes, and Talk-to-Speech.',
     ],
     faqs: [
       {
-        question: 'What topics do Self Development books on BOOKISH cover?',
+        question: 'What topics do Self Development books on BHIKMANGA cover?',
         answer:
           'They cover habit formation, self-confidence, goal setting, productivity, and mindset transformation in accessible Hindi and English editions.',
       },
@@ -206,14 +206,14 @@ const CATEGORY_DETAILS: Record<
   'Biography & History': {
     headline: 'Inspiring Biographies & Historical Chronicles',
     summary:
-      'Read compelling life journeys of scientists, entrepreneurs, freedom fighters, and ancient leaders alongside world history classics on BOOKISH.',
+      'Read compelling life journeys of scientists, entrepreneurs, freedom fighters, and ancient leaders alongside world history classics on BHIKMANGA.',
     highlights: [
       'Real-world lessons on perseverance, leadership, and historical turning points.',
       'Presented in the Heritage Crimson reading theme for immersive storytelling.',
     ],
     faqs: [
       {
-        question: 'Can I read Hindi biographies and history books online on BOOKISH?',
+        question: 'Can I read Hindi biographies and history books online on BHIKMANGA?',
         answer:
           'Yes. You can read 21 full Hindi biographies and history titles directly in your browser with right-to-left page turning and Talk-to-Speech.',
       },
@@ -222,23 +222,23 @@ const CATEGORY_DETAILS: Record<
   'Meditation & Spirituality': {
     headline: 'Meditation, Mindfulness & Spiritual Wisdom Books',
     summary:
-      'Explore inner stillness, conscious living, Vedic philosophy, Ramayana, Gita, and mindfulness practices with curated Meditation & Spirituality books on BOOKISH.',
+      'Explore inner stillness, conscious living, Vedic philosophy, Ramayana, Gita, and mindfulness practices with curated Meditation & Spirituality books on BHIKMANGA.',
     highlights: [
       'Calm Sacred Lotus theme with optional continuous ambient reading music.',
       'Ideal for reflective evening reading in Warm Sepia or Night mode.',
     ],
     faqs: [
       {
-        question: 'Does BOOKISH offer Meditation and Spirituality books in Hindi?',
+        question: 'Does BHIKMANGA offer Meditation and Spirituality books in Hindi?',
         answer:
-          'Yes. BOOKISH includes 28 spiritual and meditation classics in Hindi designed for serene, distraction-free reading.',
+          'Yes. BHIKMANGA includes 28 spiritual and meditation classics in Hindi designed for serene, distraction-free reading.',
       },
     ],
   },
   'Mental Health & Mind': {
     headline: 'Mental Health, Subconscious Mind & Emotional Clarity Books',
     summary:
-      'Understand stress management, subconscious conditioning, emotional balance, and the power of the human mind with curated Mental Health & Mind books on BOOKISH.',
+      'Understand stress management, subconscious conditioning, emotional balance, and the power of the human mind with curated Mental Health & Mind books on BHIKMANGA.',
     highlights: [
       'Practical insights into focus, anxiety relief, memory, and mental resilience.',
       'Pairs smoothly with ambient background music and Talk-to-Speech listening.',
@@ -259,16 +259,16 @@ export function getCategorySeoInfo(
 ): CategorySeoInfo {
   const slug = getCategorySlug(categoryName);
   const details = CATEGORY_DETAILS[categoryName] || {
-    headline: `${categoryName} Books to Read Online on BOOKISH`,
-    summary: `Explore ${count} curated ${categoryName} books on BOOKISH with summaries, Focus Zoom reading mode, and Talk-to-Speech support.`,
+    headline: `${categoryName} Books to Read Online on BHIKMANGA`,
+    summary: `Explore ${count} curated ${categoryName} books on BHIKMANGA with summaries, Focus Zoom reading mode, and Talk-to-Speech support.`,
     highlights: [
       `${count} curated books available for instant browser reading.`,
       'Mobile-responsive right-to-left page-turn reader with Focus Zoom.',
     ],
     faqs: [
       {
-        question: `How many ${categoryName} books are on BOOKISH?`,
-        answer: `There are currently ${count} curated books in the ${categoryName} section on BOOKISH.`,
+        question: `How many ${categoryName} books are on BHIKMANGA?`,
+        answer: `There are currently ${count} curated books in the ${categoryName} section on BHIKMANGA.`,
       },
     ],
   };
@@ -414,7 +414,7 @@ export function getBookSeoProfile(book: Book): BookSeoProfile {
   }
 
   const authorClause = detectedAuthor ? ` (${detectedAuthor})` : '';
-  const shortAnswer = `"${book.title}"${authorClause} is a ${book.language} book in the ${book.category} collection on BOOKISH focusing on ${topicFocus}. You can read the complete volume online by turning pages right-to-left with Focus Zoom and Talk-to-Speech support.`;
+  const shortAnswer = `"${book.title}"${authorClause} is a ${book.language} book in the ${book.category} collection on BHIKMANGA focusing on ${topicFocus}. You can read the complete volume online by turning pages right-to-left with Focus Zoom and Talk-to-Speech support.`;
 
   const summary = `${shortAnswer} Organized inside a distraction-free, mobile-responsive 3D reading room, this edition lets learners and book lovers explore every chapter smoothly without downloading files or leaving the browser.`;
 
@@ -427,7 +427,7 @@ export function getBookSeoProfile(book: Book): BookSeoProfile {
       `${cleanCoreTitle} summary`,
       `read ${cleanCoreTitle} online`,
       `${book.category} books in Hindi`,
-      'BOOKISH digital library',
+      'BHIKMANGA digital library',
       'read Hindi books online',
       ...(detectedAuthor ? [detectedAuthor, `${detectedAuthor} ${cleanCoreTitle}`] : []),
     ])
@@ -443,12 +443,12 @@ export function getBookSeoProfile(book: Book): BookSeoProfile {
       answer: takeaways.join(' '),
     },
     {
-      question: `In which language is "${book.title}" available on BOOKISH?`,
-      answer: `"${book.title}" is available in ${book.language} under the ${book.category} shelf on BOOKISH.`,
+      question: `In which language is "${book.title}" available on BHIKMANGA?`,
+      answer: `"${book.title}" is available in ${book.language} under the ${book.category} shelf on BHIKMANGA.`,
     },
     {
-      question: `How can I read "${cleanCoreTitle}" online on BOOKISH?`,
-      answer: `Open the dedicated page for "${book.title}" on BOOKISH to read immediately in-browser. Swipe right-to-left or scroll to turn pages, switch between Day, Sepia, and Night themes, zoom up to 240% in Focus Mode, or use Talk-to-Speech to listen.`,
+      question: `How can I read "${cleanCoreTitle}" online on BHIKMANGA?`,
+      answer: `Open the dedicated page for "${book.title}" on BHIKMANGA to read immediately in-browser. Swipe right-to-left or scroll to turn pages, switch between Day, Sepia, and Night themes, zoom up to 240% in Focus Mode, or use Talk-to-Speech to listen.`,
     },
   ];
 
@@ -465,24 +465,24 @@ export function getBookSeoProfile(book: Book): BookSeoProfile {
 
 export const SITE_WIDE_FAQS: FaqItem[] = [
   {
-    question: 'What is BOOKISH?',
+    question: 'What is BHIKMANGA?',
     answer:
-      'BOOKISH is a free, serverless 3D interactive digital library built with Next.js and Three.js featuring 352 curated Hindi and English books across self-development, stock market investing, biographies, spirituality, business, and classic literature.',
+      'BHIKMANGA is a curated digital book library and manga reading platform built with Next.js and Three.js featuring Hindi and English books across self-development, stock market investing, biographies, spirituality, business, and classic literature alongside right-to-left anime manga.',
   },
   {
-    question: 'How does reading a book work on BOOKISH?',
+    question: 'How does reading a book work on BHIKMANGA?',
     answer:
-      'Every book has its own dedicated page with a 3D hardcover opening animation, right-to-left real book page turning with crisp paper audio, Focus Zoom Mode (75%–240%), Day/Sepia/Night paper themes, ambient reading music, and built-in Talk-to-Speech.',
+      'Every book has its own dedicated reader with right-to-left page turning with crisp paper audio, Focus Zoom Mode (75%–240%), Day/Sepia/Night paper themes, ambient reading music, and built-in Talk-to-Speech.',
   },
   {
     question: 'Can I read Hindi and English books on mobile phones and tablets?',
     answer:
-      'Yes. BOOKISH is fully responsive across Android, iOS, tablets, and desktop computers with finger-swipe right-to-left page turning and adaptive layout.',
+      'Yes. BHIKMANGA is responsive across Android, iOS, tablets, and desktop computers with finger-swipe right-to-left page turning and adaptive layout.',
   },
   {
-    question: 'How can I request a book that is not in the BOOKISH library?',
+    question: 'How can I request a book that is not in the BHIKMANGA library?',
     answer:
-      'Use the Request Book section at the top of the BOOKISH home page to submit any book title, author, and preferred language for upcoming library updates.',
+      'Use the Request Book button in the BHIKMANGA navigation bar to submit any book title, author, and preferred language for upcoming library updates.',
   },
 ];
 
@@ -520,7 +520,7 @@ export function buildHomeJsonLd(
       {
         '@type': 'CollectionPage',
         '@id': `${SITE_URL}/#library`,
-        name: 'BOOKISH — 3D Digital Book Library',
+        name: 'BHIKMANGA — Editorial Digital Library & Manga Sanctuary',
         url: SITE_URL,
         isPartOf: { '@id': `${SITE_URL}/#website` },
         about: categories.map((c) => ({
@@ -531,7 +531,7 @@ export function buildHomeJsonLd(
       },
       {
         '@type': 'ItemList',
-        name: 'Featured Books on BOOKISH',
+        name: 'Featured Books on BHIKMANGA',
         numberOfItems: Math.min(20, books.length),
         itemListElement: books.slice(0, 20).map((b, i) => ({
           '@type': 'ListItem',
@@ -566,7 +566,7 @@ export function buildCategoryJsonLd(
       {
         '@type': 'CollectionPage',
         '@id': `${catUrl}#collection`,
-        name: `${catInfo.name} Books — BOOKISH`,
+        name: `${catInfo.name} Books — BHIKMANGA`,
         headline: catInfo.headline,
         description: catInfo.summary,
         url: catUrl,

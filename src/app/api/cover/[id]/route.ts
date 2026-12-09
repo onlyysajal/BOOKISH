@@ -51,7 +51,7 @@ function buildFallbackCoverSvg(title: string, category: string, spineColor: stri
   <line x1="110" y1="120" x2="310" y2="120" stroke="#d4af37" stroke-opacity="0.45" stroke-width="1"/>
   ${tspans}
   <line x1="130" y1="450" x2="290" y2="450" stroke="#d4af37" stroke-opacity="0.35" stroke-width="1"/>
-  <text x="210" y="495" text-anchor="middle" fill="#d4af37" fill-opacity="0.85" font-family="Georgia, serif" font-size="14" letter-spacing="5">BOOKISH LIBRARY</text>
+  <text x="210" y="495" text-anchor="middle" fill="#d4af7a" fill-opacity="0.9" font-family="Georgia, serif" font-size="14" letter-spacing="5">BHIKMANGA LIBRARY</text>
 </svg>`;
 }
 
@@ -85,7 +85,7 @@ function buildSpyXFamilyCoverSvg(title: string): string {
   <rect x="68" y="356" width="264" height="32" rx="16" fill="#be123c" fill-opacity="0.85" stroke="#fda4af" stroke-opacity="0.5"/>
   <text x="200" y="377" text-anchor="middle" fill="#fff1f2" font-family="system-ui, sans-serif" font-size="12" font-weight="800" letter-spacing="2">${escapeXml(subBadge)}</text>
   <text x="200" y="452" text-anchor="middle" fill="#cbd5e1" font-family="Georgia, serif" font-size="13" letter-spacing="2">TWILIGHT • YOR • ANYA</text>
-  <text x="200" y="520" text-anchor="middle" fill="#fbbf24" fill-opacity="0.85" font-family="Georgia, serif" font-size="13" letter-spacing="5">BOOKISH MANGA DOMAIN</text>
+  <text x="200" y="520" text-anchor="middle" fill="#fbbf24" fill-opacity="0.85" font-family="Georgia, serif" font-size="13" letter-spacing="5">BHIKMANGA MANGA</text>
 </svg>`;
 }
 

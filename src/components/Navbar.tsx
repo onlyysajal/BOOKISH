@@ -3,7 +3,19 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, Flame, MailPlus, Moon, RefreshCw, Search, Sparkles, Sun } from 'lucide-react';
+import {
+  Eye,
+  Flame,
+  MailPlus,
+  Menu,
+  Moon,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 
 interface NavbarProps {
   totalBooks: number;
@@ -28,6 +40,7 @@ export default function Navbar({
 }: NavbarProps) {
   const router = useRouter();
   const [updating, setUpdating] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [updateLabel, setUpdateLabel] = useState<'Update' | 'Updating...' | 'Updated!'>('Update');
 
   const handleCheckUpdate = async () => {
@@ -57,207 +70,294 @@ export default function Navbar({
 
   const handleRealmClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    setMobileMenuOpen(false);
     onSwitchRealm?.({
       x: Math.round(rect.left + rect.width / 2),
       y: Math.round(rect.top + rect.height / 2),
     });
   };
 
+  const pillClass = isMangaRealm
+    ? 'border-indigo-400/25 bg-[#110627]/80 text-indigo-100 hover:border-blue-400/60'
+    : dayMode
+      ? 'border-stone-900/12 bg-white/85 text-stone-800 hover:border-[#9a6b2f]/50 hover:bg-[#faf6ee]'
+      : 'border-white/[0.1] bg-white/[0.04] text-[#ede6d8] hover:border-[#d4af7a]/45 hover:bg-white/[0.08]';
+
   return (
     <header
-      className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-300 ${
+      className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors duration-300 ${
         isMangaRealm
-          ? 'border-indigo-400/25 bg-[#070312]/92 text-indigo-50'
+          ? 'border-indigo-400/25 bg-[#070312]/90 text-indigo-50'
           : dayMode
-            ? 'border-slate-900/10 bg-[#f5f9ff]/94 text-slate-900'
-            : 'border-cyan-200/15 bg-[#050a14]/92 text-slate-50'
+            ? 'border-stone-900/10 bg-[#f6f2ea]/92 text-stone-900'
+            : 'border-white/[0.08] bg-[#07080d]/88 text-[#f5efe6]'
       }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 lg:px-8">
         <Link
           href={isMangaRealm ? '/manga' : '/'}
-          className="group flex min-w-0 items-center gap-2.5"
+          className="group flex min-w-0 items-center"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo.jpg?v=3"
-            alt="BOOKISH Logo"
-            className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl border object-cover shadow-md transition group-hover:scale-105 ${
-              isMangaRealm ? 'border-indigo-400/60' : 'border-teal-400/50'
-            }`}
+          <BrandLogo
+            variant={isMangaRealm ? 'manga' : dayMode ? 'light' : 'default'}
+            subtitle={
+              isMangaRealm
+                ? `Manga Sanctuary • ${totalBooks} Volumes`
+                : `Curated Archive • ${totalBooks} Volumes`
+            }
           />
-          <div className="min-w-0">
-            <span className="block font-serif text-lg sm:text-xl font-bold tracking-[0.14em]">
-              BOOKISH
-            </span>
-            <span
-              className={`hidden sm:block text-[10px] tracking-[0.18em] uppercase ${
-                isMangaRealm
-                  ? 'text-indigo-300/85'
-                  : dayMode
-                    ? 'text-slate-600'
-                    : 'text-teal-300/85'
-              }`}
-            >
-              {isMangaRealm
-                ? `Cursed Manga Domain • ${totalBooks} Volumes`
-                : `3D Digital Library • ${totalBooks} Books`}
-            </span>
-          </div>
         </Link>
 
         <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Primary navigation">
-          {/* Realm Switch Button */}
+          {/* Realm Switch CTA — Always prominently accessible */}
           {isMangaRealm ? (
             onSwitchRealm ? (
               <button
                 type="button"
                 onClick={handleRealmClick}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/75 bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-[0_0_20px_rgba(253,224,71,0.55)] transition hover:scale-[1.03] hover:shadow-[0_0_28px_rgba(253,224,71,0.85)]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#d4af7a]/75 bg-gradient-to-r from-[#f6e6c4] via-[#e2c28d] to-[#d4af7a] px-3 sm:px-3.5 py-1.5 text-xs font-extrabold text-[#120d05] shadow-[0_0_20px_rgba(212,175,122,0.45)] transition hover:scale-[1.03]"
               >
-                <Sun className="h-3.5 w-3.5 text-amber-700" />
-                <span>Normal Books</span>
+                <Sun className="h-3.5 w-3.5 text-[#7c5318]" />
+                <span>Books</span>
+                <span className="hidden sm:inline">Library</span>
               </button>
             ) : (
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/75 bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 px-3 py-1.5 text-xs font-extrabold text-amber-950 shadow-[0_0_20px_rgba(253,224,71,0.55)] transition hover:scale-[1.03]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#d4af7a]/75 bg-gradient-to-r from-[#f6e6c4] via-[#e2c28d] to-[#d4af7a] px-3 sm:px-3.5 py-1.5 text-xs font-extrabold text-[#120d05] shadow-[0_0_20px_rgba(212,175,122,0.45)] transition hover:scale-[1.03]"
               >
-                <Sun className="h-3.5 w-3.5 text-amber-700" />
-                <span>Normal Books</span>
+                <Sun className="h-3.5 w-3.5 text-[#7c5318]" />
+                <span>Books</span>
               </Link>
             )
           ) : onSwitchRealm ? (
             <button
               type="button"
               onClick={handleRealmClick}
-              className="group relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-indigo-300/60 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-3 py-1.5 text-xs font-extrabold tracking-wide text-white shadow-[0_0_20px_rgba(99,102,241,0.7)] transition hover:scale-[1.04] hover:shadow-[0_0_28px_rgba(139,92,246,0.95)]"
+              className="group relative inline-flex min-h-[36px] items-center gap-1.5 overflow-hidden rounded-full border border-indigo-400/50 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-3 sm:px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-[0_4px_18px_rgba(99,102,241,0.45)] transition hover:scale-[1.03]"
             >
-              <Flame className="h-3.5 w-3.5 text-blue-200 animate-pulse" />
-              <span>Manga Section</span>
+              <Flame className="h-3.5 w-3.5 text-indigo-200" />
+              <span>Manga</span>
+              <span className="hidden sm:inline">Section</span>
             </button>
           ) : (
             <Link
               href="/manga"
-              className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300/60 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 px-3 py-1.5 text-xs font-extrabold tracking-wide text-white shadow-[0_0_18px_rgba(99,102,241,0.65)] transition hover:scale-[1.04]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-indigo-400/50 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-3 sm:px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-[0_4px_18px_rgba(99,102,241,0.45)] transition hover:scale-[1.03]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-blue-200" />
-              <span>Manga Section</span>
+              <Sparkles className="h-3.5 w-3.5 text-indigo-200" />
+              <span>Manga</span>
             </Link>
           )}
 
-          {!isMangaRealm && (
-            <a
-              href="#search-books"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                dayMode
-                  ? 'border-slate-900/15 bg-white/80 text-slate-900 hover:bg-sky-100'
-                  : 'border-cyan-200/15 bg-[#0a1324]/80 text-slate-100 hover:border-teal-300/45'
-              }`}
-            >
-              <Search className="h-3.5 w-3.5 text-teal-400" />
-              <span className="hidden sm:inline">Search</span>
-            </a>
-          )}
+          {/* Desktop Controls */}
+          <div className="hidden md:flex items-center gap-2">
+            {!isMangaRealm && (
+              <a
+                href="#search-books"
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${pillClass}`}
+              >
+                <Search className="h-3.5 w-3.5 text-[#d4af7a]" />
+                <span>Search</span>
+              </a>
+            )}
 
-          {onToggleDayMode && !isMangaRealm && (
+            {onToggleDayMode && !isMangaRealm && (
+              <button
+                type="button"
+                onClick={onToggleDayMode}
+                title={dayMode ? 'Switch to Obsidian Night' : 'Switch to Editorial Ivory'}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${pillClass}`}
+              >
+                {dayMode ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-[#9a6b2f]" />
+                    <span>Ivory</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5 text-[#d4af7a]" />
+                    <span>Noir</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {onToggleReadMode && !isMangaRealm && (
+              <button
+                type="button"
+                onClick={onToggleReadMode}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  readMode
+                    ? 'border-[#d4af7a] bg-[#d4af7a] text-[#090b10]'
+                    : pillClass
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{readMode ? 'Calm ON' : 'Calm Mode'}</span>
+              </button>
+            )}
+
+            {onOpenRequestModal ? (
+              <button
+                type="button"
+                onClick={onOpenRequestModal}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  isMangaRealm
+                    ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
+                    : dayMode
+                      ? 'border-stone-900/20 bg-stone-900 text-white hover:bg-stone-800'
+                      : 'border-[#d4af7a]/45 bg-[#d4af7a]/15 text-[#f6e6c4] hover:bg-[#d4af7a]/25'
+                }`}
+              >
+                <MailPlus className="h-3.5 w-3.5 text-[#d4af7a]" />
+                <span>Request Book</span>
+              </button>
+            ) : (
+              <Link
+                href="/#request-book"
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  isMangaRealm
+                    ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
+                    : dayMode
+                      ? 'border-stone-900/20 bg-stone-900 text-white hover:bg-stone-800'
+                      : 'border-[#d4af7a]/45 bg-[#d4af7a]/15 text-[#f6e6c4] hover:bg-[#d4af7a]/25'
+                }`}
+              >
+                <MailPlus className="h-3.5 w-3.5 text-[#d4af7a]" />
+                <span>Request Book</span>
+              </Link>
+            )}
+
             <button
               type="button"
-              onClick={onToggleDayMode}
-              title={dayMode ? 'Switch to Night Theme' : 'Switch to Day Theme'}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
-                dayMode
-                  ? 'border-sky-600/30 bg-sky-500 text-white shadow-sm'
-                  : 'border-cyan-200/20 bg-[#0a1324]/80 text-slate-100 hover:border-teal-300/45'
-              }`}
+              onClick={handleCheckUpdate}
+              disabled={updating}
+              title="Refresh app cache & load latest updates"
+              aria-label="Update website"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${pillClass} disabled:opacity-70`}
             >
-              {dayMode ? (
-                <>
-                  <Sun className="h-3.5 w-3.5" />
-                  <span>Day</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5 text-sky-300" />
-                  <span>Night</span>
-                </>
-              )}
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${updating ? 'animate-spin' : ''} ${
+                  isMangaRealm ? 'text-purple-300' : 'text-[#d4af7a]'
+                }`}
+              />
+              <span>{updateLabel}</span>
             </button>
-          )}
+          </div>
 
-          {onToggleReadMode && !isMangaRealm && (
+          {/* Mobile Quick Search + Drawer Toggle (< md) */}
+          <div className="flex md:hidden items-center gap-1.5">
+            {!isMangaRealm && (
+              <a
+                href="#search-books"
+                aria-label="Search books"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${pillClass}`}
+              >
+                <Search className="h-4 w-4 text-[#d4af7a]" />
+              </a>
+            )}
+
             <button
               type="button"
-              onClick={onToggleReadMode}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
-                readMode
-                  ? 'border-teal-400 bg-teal-400 text-slate-950'
-                  : dayMode
-                    ? 'border-slate-900/15 bg-white/80 text-slate-900 hover:bg-sky-100'
-                    : 'border-cyan-200/20 bg-[#0b172c]/75 text-slate-100 hover:border-teal-300/45'
-              }`}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${pillClass}`}
             >
-              <Eye className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">
-                {readMode ? 'Read Mode: ON' : 'Read Mode'}
-              </span>
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
-          )}
-
-          {onOpenRequestModal ? (
-            <button
-              type="button"
-              onClick={onOpenRequestModal}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                isMangaRealm
-                  ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
-                  : dayMode
-                    ? 'border-slate-900/20 bg-slate-900 text-white hover:bg-slate-800'
-                    : 'border-teal-400/45 bg-teal-500/20 text-teal-100 hover:bg-teal-500/30'
-              }`}
-            >
-              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-teal-300'}`} />
-              <span className="hidden sm:inline">Request Book</span>
-            </button>
-          ) : (
-            <Link
-              href="/#request-book"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                isMangaRealm
-                  ? 'border-indigo-400/40 bg-indigo-950/75 text-indigo-100 hover:bg-indigo-900/80'
-                  : dayMode
-                    ? 'border-slate-900/20 bg-slate-900 text-white hover:bg-slate-800'
-                    : 'border-teal-400/45 bg-teal-500/20 text-teal-100 hover:bg-teal-500/30'
-              }`}
-            >
-              <MailPlus className={`h-3.5 w-3.5 ${isMangaRealm ? 'text-indigo-300' : 'text-teal-300'}`} />
-              <span className="hidden sm:inline">Request Book</span>
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={handleCheckUpdate}
-            disabled={updating}
-            title="Refresh app cache & load latest updates"
-            aria-label="Update website"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
-              isMangaRealm
-                ? 'border-purple-400/40 bg-purple-950/70 text-purple-100 hover:border-blue-300/65 hover:bg-purple-900/80'
-                : dayMode
-                  ? 'border-slate-900/15 bg-white/85 text-slate-900 hover:bg-sky-100'
-                  : 'border-cyan-200/25 bg-[#0b1528]/85 text-cyan-100 hover:border-teal-300/55 hover:bg-teal-500/15'
-            } disabled:opacity-75`}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${updating ? 'animate-spin' : ''} ${
-                isMangaRealm ? 'text-blue-300' : 'text-teal-400'
-              }`}
-            />
-            <span className="hidden sm:inline">{updateLabel}</span>
-          </button>
+          </div>
         </nav>
       </div>
+
+      {/* Responsive Mobile Action Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className={`md:hidden border-t px-4 py-3.5 space-y-2.5 ${
+            isMangaRealm
+              ? 'border-indigo-400/20 bg-[#080316]/98'
+              : dayMode
+                ? 'border-stone-200 bg-[#f6f2ea]/98'
+                : 'border-white/[0.08] bg-[#080a10]/98'
+          }`}
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {onToggleDayMode && !isMangaRealm && (
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleDayMode();
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${pillClass}`}
+              >
+                {dayMode ? (
+                  <>
+                    <Sun className="h-4 w-4 text-[#9a6b2f]" /> Ivory Theme
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-4 w-4 text-[#d4af7a]" /> Noir Theme
+                  </>
+                )}
+              </button>
+            )}
+
+            {onToggleReadMode && !isMangaRealm && (
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleReadMode();
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${
+                  readMode
+                    ? 'border-[#d4af7a] bg-[#d4af7a] text-[#090b10]'
+                    : pillClass
+                }`}
+              >
+                <Eye className="h-4 w-4" />
+                {readMode ? 'Calm ON' : 'Calm Mode'}
+              </button>
+            )}
+
+            {onOpenRequestModal ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenRequestModal();
+                }}
+                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${pillClass}`}
+              >
+                <MailPlus className="h-4 w-4 text-[#d4af7a]" />
+                Request Book
+              </button>
+            ) : (
+              <Link
+                href="/#request-book"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${pillClass}`}
+              >
+                <MailPlus className="h-4 w-4 text-[#d4af7a]" />
+                Request Book
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCheckUpdate}
+              disabled={updating}
+              aria-label="Update website mobile"
+              className={`flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold ${pillClass} disabled:opacity-70`}
+            >
+              <RefreshCw className={`h-4 w-4 text-[#d4af7a] ${updating ? 'animate-spin' : ''}`} />
+              {updateLabel}
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

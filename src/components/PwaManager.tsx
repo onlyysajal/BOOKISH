@@ -115,19 +115,19 @@ export default function PwaManager() {
   return (
     <>
       {/* Floating Cross-Device Install App Pill */}
-      <div className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-[#160e09]/95 px-3.5 py-2.5 text-amber-50 shadow-2xl shadow-black/80 backdrop-blur-xl">
+      <div className="fixed bottom-16 sm:bottom-4 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-[#d4af7a]/35 bg-[#0b0e17]/95 px-3.5 py-2.5 text-[#f5efe6] shadow-2xl shadow-black/80 backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/pwa-192.png"
-            alt="BOOKISH App Icon"
-            className="h-9 w-9 shrink-0 rounded-xl border border-amber-400/35 object-cover"
+            src="/pwa-192.png?v=4"
+            alt="BHIKMANGA App Icon"
+            className="h-9 w-9 shrink-0 rounded-xl border border-[#d4af7a]/40 object-cover"
           />
           <div className="min-w-0">
-            <p className="truncate font-serif text-sm font-bold text-amber-50">
-              Install BOOKISH App
+            <p className="truncate font-serif text-sm font-bold text-[#f8f3ea]">
+              Install BHIKMANGA App
             </p>
-            <p className="truncate text-[11px] text-amber-200/75">
+            <p className="truncate text-[11px] text-slate-300/80">
               Full-screen library on phone, tablet &amp; desktop
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function PwaManager() {
           <button
             type="button"
             onClick={handleInstallClick}
-            className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-stone-950 shadow hover:bg-amber-300 transition"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af7a] px-3.5 py-1.5 text-xs font-bold text-[#090b10] shadow hover:bg-[#e5c492] transition"
           >
             <Download className="h-3.5 w-3.5" />
             Install
@@ -146,7 +146,7 @@ export default function PwaManager() {
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss install banner"
-            className="rounded-full p-1 text-amber-200/65 hover:bg-white/10 hover:text-amber-50"
+            className="rounded-full p-1 text-slate-400 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
