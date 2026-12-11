@@ -326,16 +326,12 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   /* ── Peacock Video Choreography State ── */
   const heroRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const cardCanvas1Ref = useRef<HTMLCanvasElement | null>(null);
-  const cardCanvas2Ref = useRef<HTMLCanvasElement | null>(null);
   const revealedRef = useRef(false);
-  const thumbsDrawnRef = useRef(false);
 
   const [heroPlaying, setHeroPlaying] = useState(false);
   const [heroRevealed, setHeroRevealed] = useState(false);
   const [heroFanned, setHeroFanned] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
-  const [thumbsReady, setThumbsReady] = useState(false);
 
   const navigatedToMangaRef = useRef(false);
   const fallbackToMangaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -374,46 +370,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     return list[0] || null;
   }, [progressMap]);
 
-  const drawThumbnailsFromVideo = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
-    if (thumbsDrawnRef.current) return;
-
-    const canvases = [cardCanvas1Ref.current, cardCanvas2Ref.current];
-    let drewAny = false;
-
-    for (const canvas of canvases) {
-      if (!canvas) continue;
-      const cropAttr = canvas.dataset.crop || '0.45,0.35,0.22';
-      const [fx, fy, fsize] = cropAttr.split(',').map(Number);
-      const sw = Math.max(24, video.videoWidth * (fsize || 0.2));
-      const sx = Math.min(
-        Math.max(0, video.videoWidth * (fx || 0.4) - sw * 0.5),
-        Math.max(0, video.videoWidth - sw)
-      );
-      const sy = Math.min(
-        Math.max(0, video.videoHeight * (fy || 0.35) - sw * 0.5),
-        Math.max(0, video.videoHeight - sw)
-      );
-
-      try {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(video, sx, sy, sw, sw, 0, 0, canvas.width, canvas.height);
-          drewAny = true;
-        }
-      } catch {
-        // Fallback placeholder radial backdrop stays visible
-      }
-    }
-
-    if (drewAny) {
-      thumbsDrawnRef.current = true;
-      setThumbsReady(true);
-    }
-  }, []);
-
   const sampleBackdropFromVideo = useCallback(() => {
     const video = videoRef.current;
     if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
@@ -446,19 +402,15 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     }
   }, []);
 
-  const revealHero = useCallback(
-    (withFan = false) => {
-      if (!revealedRef.current) {
-        revealedRef.current = true;
-        setHeroRevealed(true);
-      }
-      if (withFan) {
-        setHeroFanned(true);
-      }
-      drawThumbnailsFromVideo();
-    },
-    [drawThumbnailsFromVideo]
-  );
+  const revealHero = useCallback((withFan = false) => {
+    if (!revealedRef.current) {
+      revealedRef.current = true;
+      setHeroRevealed(true);
+    }
+    if (withFan) {
+      setHeroFanned(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -497,12 +449,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
       }
     };
 
-    const handleSeeked = () => {
-      if (prefersReduced) {
-        drawThumbnailsFromVideo();
-      }
-    };
-
     const handlePlay = () => {
       setHeroPlaying(true);
       setAutoplayBlocked(false);
@@ -528,7 +474,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     };
 
     video.addEventListener('loadeddata', handleLoadedData);
-    video.addEventListener('seeked', handleSeeked);
     video.addEventListener('playing', handlePlay);
     video.addEventListener('play', handlePlay);
     video.addEventListener('timeupdate', handleTimeUpdate);
@@ -564,14 +509,13 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
     return () => {
       if (hardFallbackTimer) clearTimeout(hardFallbackTimer);
       video.removeEventListener('loadeddata', handleLoadedData);
-      video.removeEventListener('seeked', handleSeeked);
       video.removeEventListener('playing', handlePlay);
       video.removeEventListener('play', handlePlay);
       video.removeEventListener('timeupdate', handleTimeUpdate);
       video.removeEventListener('ended', handleEnded);
       video.removeEventListener('error', handleError);
     };
-  }, [drawThumbnailsFromVideo, revealHero, sampleBackdropFromVideo]);
+  }, [revealHero, sampleBackdropFromVideo]);
 
   const handlePlayBlockedIntro = () => {
     const video = videoRef.current;
@@ -591,8 +535,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
   const handleReplayHero = () => {
     const video = videoRef.current;
     revealedRef.current = false;
-    thumbsDrawnRef.current = false;
-    setThumbsReady(false);
     setHeroRevealed(false);
     setHeroFanned(false);
     setHeroPlaying(false);
@@ -993,136 +935,6 @@ export default function BookCatalog({ books, categories }: BookCatalogProps) {
                   >
                     <span>Enter Manga Section</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Cluster (min(400px, 34vw) desktop, full <=900px) */}
-              <div className="w-full min-[901px]:w-[min(400px,34vw)]">
-                {/* Trust Row (--d: 5) */}
-                <div
-                  style={{ '--d': 5 } as CSSProperties}
-                  className="rv mb-4 flex items-center gap-3"
-                >
-                  <div className="flex -space-x-2">
-                    <span
-                      className="h-7 w-7 rounded-full border-2 border-[var(--bg)]"
-                      style={{ background: 'linear-gradient(135deg,#1F55A8,#0E7A5F)' }}
-                    />
-                    <span
-                      className="h-7 w-7 rounded-full border-2 border-[var(--bg)]"
-                      style={{ background: 'linear-gradient(135deg,#0E7A5F,#B8862A)' }}
-                    />
-                    <span
-                      className="h-7 w-7 rounded-full border-2 border-[var(--bg)]"
-                      style={{ background: 'linear-gradient(135deg,#B8862A,#E2B85A)' }}
-                    />
-                    <span
-                      className="h-7 w-7 rounded-full border-2 border-[var(--bg)]"
-                      style={{ background: 'linear-gradient(135deg,#0F1D1C,#1F55A8)' }}
-                    />
-                  </div>
-                  <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.18em] text-[var(--ink-2)]">
-                    BUILT FOR READERS WHO COLLECT
-                  </span>
-                </div>
-
-                {/* Two Dark Preview Cards with 480x480 live video frame crop canvases */}
-                <div className="grid grid-cols-2 gap-3.5">
-                  {/* Card 01 */}
-                  <button
-                    type="button"
-                    onClick={scrollToCatalog}
-                    style={{ '--d': 6 } as CSSProperties}
-                    className="rv group flex flex-col rounded-[22px] bg-[var(--panel)] p-3.5 text-left text-[#F3F0E7] shadow-[0_24px_60px_rgba(16,32,31,0.28)] transition hover:-translate-y-0.5"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#AEB7AD]">
-                      <span>VOLUMES</span>
-                      <span>01</span>
-                    </div>
-
-                    <div
-                      className="relative mt-2.5 aspect-square w-full overflow-hidden rounded-[14px]"
-                      style={{
-                        background:
-                          'radial-gradient(circle at 35% 30%, rgba(31,85,168,0.85), rgba(14,122,95,0.72) 55%, #0F1D1C 100%)',
-                      }}
-                    >
-                      <canvas
-                        ref={cardCanvas1Ref}
-                        width={480}
-                        height={480}
-                        data-crop="0.50,0.42,0.18"
-                        className={`h-full w-full object-cover transition-opacity duration-700 ${
-                          thumbsReady ? 'opacity-100' : 'opacity-0'
-                        }`}
-                      />
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1D1C]/90 via-[#0F1D1C]/35 to-transparent p-2.5">
-                        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#E2B85A]">
-                          Crest · Study
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="mt-3 font-serif text-[22px] leading-none text-[#F3F0E7]">
-                      {books.length} Books
-                    </p>
-                    <div className="mt-2.5 flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#E2B85A]" />
-                      <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-                      <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-                    </div>
-                  </button>
-
-                  {/* Card 02 — dropped 18px on desktop, 0px on <=900px */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      handleEnterManga({
-                        x: Math.round(rect.left + rect.width / 2),
-                        y: Math.round(rect.top + rect.height / 2),
-                      });
-                    }}
-                    style={{ '--d': 7 } as CSSProperties}
-                    className="rv group flex flex-col rounded-[22px] bg-[var(--panel)] p-3.5 text-left text-[#F3F0E7] shadow-[0_24px_60px_rgba(16,32,31,0.28)] transition hover:-translate-y-0.5 min-[901px]:translate-y-[18px]"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#AEB7AD]">
-                      <span>MANGA</span>
-                      <span>02</span>
-                    </div>
-
-                    <div
-                      className="relative mt-2.5 aspect-square w-full overflow-hidden rounded-[14px]"
-                      style={{
-                        background:
-                          'radial-gradient(circle at 65% 35%, rgba(14,122,95,0.85), rgba(31,85,168,0.72) 55%, #0F1D1C 100%)',
-                      }}
-                    >
-                      <canvas
-                        ref={cardCanvas2Ref}
-                        width={480}
-                        height={480}
-                        data-crop="0.36,0.30,0.22"
-                        className={`h-full w-full object-cover transition-opacity duration-700 ${
-                          thumbsReady ? 'opacity-100' : 'opacity-0'
-                        }`}
-                      />
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0F1D1C]/90 via-[#0F1D1C]/35 to-transparent p-2.5">
-                        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#E2B85A]">
-                          Fan · Eye-spots
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="mt-3 font-serif text-[22px] leading-none text-[#F3F0E7]">
-                      60fps Flow
-                    </p>
-                    <div className="mt-2.5 flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#E2B85A]" />
-                      <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-                      <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-                    </div>
                   </button>
                 </div>
               </div>

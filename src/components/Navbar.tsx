@@ -4,14 +4,12 @@ import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  BookOpen,
   Eye,
   Flame,
   MailPlus,
   Menu,
   RefreshCw,
   Search,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -368,24 +366,26 @@ export default function Navbar({
             )}
           </div>
 
-          {/* Primary dark pill CTA (always visible, styled after dark panel #0F1D1C) */}
+          {/* Manga Section CTA — Classic indigo-purple button */}
           {onSwitchRealm ? (
             <button
               type="button"
               onClick={handleRealmClick}
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#10201F] bg-[#0F1D1C] px-4 py-2 font-mono text-[10px] sm:text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#F3F0E7] shadow-[0_10px_24px_rgba(16,32,31,0.16)] transition duration-300 hover:bg-[#172A28]"
+              className="group relative inline-flex min-h-[36px] items-center gap-1.5 overflow-hidden rounded-full border border-indigo-400/50 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-3 sm:px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-[0_4px_18px_rgba(99,102,241,0.45)] transition hover:scale-[1.03]"
             >
-              <Sparkles className="h-3 w-3 text-[#E2B85A]" />
-              <span>Manga Realm</span>
+              <Flame className="h-3.5 w-3.5 text-indigo-200" />
+              <span>Manga</span>
+              <span className="hidden sm:inline">Section</span>
             </button>
           ) : (
-            <a
-              href="#book-catalog"
-              className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#10201F] bg-[#0F1D1C] px-4 py-2 font-mono text-[10px] sm:text-[10.5px] font-medium uppercase tracking-[0.16em] text-[#F3F0E7] shadow-[0_10px_24px_rgba(16,32,31,0.16)] transition duration-300 hover:bg-[#172A28]"
+            <Link
+              href="/manga"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-indigo-400/50 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-3 sm:px-3.5 py-1.5 text-xs font-bold tracking-wide text-white shadow-[0_4px_18px_rgba(99,102,241,0.45)] transition hover:scale-[1.03]"
             >
-              <BookOpen className="h-3 w-3 text-[#E2B85A]" />
-              <span>Browse Archive</span>
-            </a>
+              <Flame className="h-3.5 w-3.5 text-indigo-200" />
+              <span>Manga</span>
+              <span className="hidden sm:inline">Section</span>
+            </Link>
           )}
 
           {/* Mobile Drawer Trigger (<=900px) */}
@@ -480,9 +480,9 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={handleRealmClick}
-                className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#10201F] bg-[#0F1D1C] px-3 text-xs font-semibold text-[#F3F0E7]"
+                className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-indigo-400/50 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 px-3 text-xs font-bold text-white shadow-[0_4px_14px_rgba(99,102,241,0.4)]"
               >
-                <Flame className="h-4 w-4 text-[#E2B85A]" />
+                <Flame className="h-4 w-4 text-indigo-200" />
                 Manga Section
               </button>
             )}
