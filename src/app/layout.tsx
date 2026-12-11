@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import {
-  Cormorant_Garamond,
-  Geist,
+  Instrument_Serif,
+  JetBrains_Mono,
+  Manrope,
   Noto_Sans_Devanagari,
 } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "@/lib/book-seo";
@@ -11,15 +12,23 @@ import PwaManager from "@/components/PwaManager";
 import { AiVoiceAssistant } from "@/components/three/AiVoiceAssistant";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
+  variable: "--font-sans-body",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const cormorant = Cormorant_Garamond({
+const instrumentSerif = Instrument_Serif({
   variable: "--font-serif-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono-label",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 const devanagari = Noto_Sans_Devanagari({
@@ -29,7 +38,7 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#07080d",
+  themeColor: "#E2E8E1",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -119,9 +128,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${cormorant.variable} ${devanagari.variable} h-full antialiased scroll-smooth`}
+      className={`${manrope.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} ${devanagari.variable} h-full antialiased scroll-smooth`}
     >
-      <body className="min-h-full flex flex-col bg-[#07080d] text-[#f5efe6] selection:bg-[#d4af7a]/30 selection:text-[#f8ecd9]">
+      <body className="min-h-full flex flex-col bg-[#E2E8E1] text-[#10201F] selection:bg-[#1F55A8]/20 selection:text-[#10201F]">
         {children}
         <Suspense fallback={null}>
           <AiVoiceAssistant />
